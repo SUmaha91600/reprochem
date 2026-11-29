@@ -25,7 +25,7 @@ from .guardrails import abstain, cost_gate, scrub
 from .job_spec import compile_spec as _compile_spec
 from .retrieval import Chunk, Retriever
 from .schema import NOT_FOUND, CalculationResult, Citation, Field_, JobSpec, MethodCard
-from .tracing import observe
+from .tracing import observe, trace_entry
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 CFG = yaml.safe_load(open(os.path.join(ROOT, "config.yaml")))
@@ -140,7 +140,11 @@ QUERIES = {
 
 
 def retrieve(retriever: Retriever, field: str, mode: str = "rerank"):
-    return retriever.search(QUERIES[field], mode=mode)
+    with observe("reprochem.retrieve.passages", "retriever", input_summary={"field": field, "mode": mode}) as event:
+        hits = retriever.search(QUERIES[field], mode=mode)
+        if event is not None:
+            event.output = {"passage_count": len(hits), "effective_mode": getattr(retriever, "last_mode", mode)}
+        return hits
 
 
 # -------------------------------------------------------------- 3 · extract
@@ -198,10 +202,11 @@ def _mlx_chat(messages: list[dict], c: dict) -> tuple[str, dict]:
 def chat(messages: list[dict], c: dict | None = None, *, trace_name: str = "Extraction model") -> tuple[str, dict]:
     """One model call. Without `c`, it uses the system model (config `model`)."""
     c = c or CFG["model"]
-    with observe(trace_name, "generation", c["name"]) as event:
+    with observe(trace_name, "generation", c["name"], input_summary={"message_count": len(messages)}) as event:
         text, usage = _generate(messages, c)
         if event is not None:
             event.usage(usage.get("prompt_tokens"), usage.get("completion_tokens"))
+            event.output = {"has_answer": bool(text)}
         return text, usage
 
 
@@ -342,7 +347,7 @@ def extract(retriever: Retriever, paper_id: str, mode: str = "rerank") -> Method
         hits = retrieve(retriever, field, mode=mode)
         messages, found = extract_messages(field, hits)
         injections += found
-        text, _ = chat(messages, trace_name=f"Extract {field}")
+        text, _ = chat(messages, trace_name=f"reprochem.extract.{field}")
         card[field] = parse_field(_json_block(text), hits,
                                   abstain_threshold(getattr(retriever, "last_mode", mode))).model_dump()
     if injections:
@@ -358,12 +363,25 @@ def extract(retriever: Retriever, paper_id: str, mode: str = "rerank") -> Method
 # ---------------------------------------------------------- 4 · compile_spec
 def compile_spec(card: MethodCard, smiles: str) -> tuple[JobSpec | None, str]:
     """Build a job from verified settings and report unsupported input."""
-    with observe("Compile verified specification", "validation"):
-        return _compile_spec(card, smiles)
+    with observe("reprochem.compile.specification", "validation",
+                 input_summary={"missing_fields": card.missing()}) as event:
+        spec, note = _compile_spec(card, smiles)
+        if event is not None:
+            event.output = {"outcome": "compiled" if spec else "blocked",
+                            "unsupported_setting": note.startswith("unsupported")}
+        return spec, note
 
 
 # -------------------------------------------------------------- 5 · validate
 def validate(spec: JobSpec, n_heavy_atoms: int) -> dict:
+    with observe("reprochem.pyscf.validate", "validation", input_summary={"task": spec.task}) as event:
+        result = _validate(spec, n_heavy_atoms)
+        if event is not None:
+            event.output = {"status": result["status"], "converged": result.get("converged")}
+        return result
+
+
+def _validate(spec: JobSpec, n_heavy_atoms: int) -> dict:
     ok, note = cost_gate(n_heavy_atoms, spec.basis, CFG["compiler"]["max_basis_functions"])
     if not ok:
         return {"accepted": False, "reason": note, "status": "refused"}
@@ -556,6 +574,14 @@ def health() -> dict:
 # ------------------------------------------------------------------ facade
 def answer(markdown: str, paper_id: str, smiles: str, n_heavy_atoms: int,
            mode: str = "rerank") -> dict:
+    with trace_entry("reprochem.document.analyze", "chain", "document-analysis", {"retrieval_mode": mode}) as trace:
+        out = _answer(markdown, paper_id, smiles, n_heavy_atoms, mode)
+        if trace is not None:
+            trace.output = {"missing_fields": out["missing"], "job_compiled": out["spec"] is not None}
+        return out
+
+
+def _answer(markdown: str, paper_id: str, smiles: str, n_heavy_atoms: int, mode: str) -> dict:
     t0 = time.time()
     chunks = parse(markdown, paper_id)
     retriever = Retriever(chunks, CFG["retrieval"])

@@ -64,11 +64,15 @@ def build():
     system = SystemMessage(SYSTEM.format(lessons=Lessons().prompt_block()))
 
     def invoke(messages):
-        with observe("Agent model", "generation", chat_model.model_name) as event:
+        with observe("reprochem.agent.decide", "generation", chat_model.model_name,
+                     input_summary={"message_count": len(messages)}) as event:
             reply = llm.invoke(messages)
             if event is not None:
                 usage = reply.usage_metadata or {}
                 event.usage(usage.get("input_tokens"), usage.get("output_tokens"))
+                tool_names = {tool.name for tool in TOOLS}
+                event.output = {"has_answer": bool(reply.content), "tool_call_count": len(reply.tool_calls),
+                                "selected_tools": [call["name"] for call in reply.tool_calls if call["name"] in tool_names]}
             return reply
 
     def agent(state: MessagesState):
@@ -85,7 +89,7 @@ def build():
         return "reflect" if failed else "agent"
 
     def reflect(state: MessagesState):
-        with observe("Reflect on compiler outcome", "reflection"):
+        with observe("reprochem.agent.reflect", "reflection", input_summary={"trigger": "compile_error"}):
             return {"messages": [HumanMessage(REFLECT.format(error=state["messages"][-1].content[:200]))]}
 
     g = StateGraph(MessagesState)

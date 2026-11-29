@@ -59,7 +59,7 @@ def norm(v) -> str:
 st.set_page_config(page_title="ReproChem", layout="wide")
 st.title("ReproChem")
 adapter = os.environ.get("REPROCHEM_ADAPTER") or "none"
-st.caption(f"Student: {CFG['model']['name']} · LoRA: {adapter} · everything runs on this machine")
+st.caption(f"Student: {CFG['model']['name']} · LoRA: {adapter}")
 
 with st.sidebar:
     gold_ids = sorted(gold())
@@ -87,7 +87,7 @@ with tab_x:
         st.info("Pick a paper or upload a file in the sidebar, then press Extract.")
     else:
         out = run["out"]
-        st.write(f"**{run['s']:.1f} s** for 7 fields, no network.")
+        st.write(f"**{run['s']:.1f} s** for 7 fields.")
         tcard = teacher_cards().get(pid, {})
         g = gold().get(pid, {})
         head = st.columns([1.1, 2.4, 1.4, 1.1])

@@ -11,6 +11,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from .tracing import observe
+
 
 @dataclass
 class Chunk:
@@ -95,12 +97,13 @@ class Dense:
         self._emb: list[list[float]] | None = None
 
     # ------------------------------------------------------------- encoding
-    def _encode_ollama(self, texts: list[str]) -> list[list[float]]:
+    def _encode_ollama(self, texts: list[str]) -> tuple[list[list[float]], int | None]:
         if self._client is None:
             from openai import OpenAI
             self._client = OpenAI(base_url=self.base_url, api_key="ollama")
         out = self._client.embeddings.create(model=self.model_name, input=texts)
-        return [_normalise(d.embedding) for d in out.data]
+        tokens = getattr(getattr(out, "usage", None), "prompt_tokens", None)
+        return [_normalise(d.embedding) for d in out.data], tokens
 
     def _encode_st(self, texts: list[str]) -> list[list[float]]:
         if self._model is None:
@@ -110,8 +113,16 @@ class Dense:
                 for v in self._model.encode(texts, normalize_embeddings=True)]
 
     def encode(self, texts: list[str]) -> list[list[float]]:
-        return (self._encode_ollama(texts) if self.backend == "ollama"
-                else self._encode_st(texts))
+        with observe("reprochem.retrieve.embed", "embedding", self.model_name,
+                     input_summary={"batch_size": len(texts)}) as event:
+            if self.backend == "ollama":
+                vectors, input_tokens = self._encode_ollama(texts)
+            else:
+                vectors, input_tokens = self._encode_st(texts), None
+            if event is not None:
+                event.usage(input_tokens, None)
+                event.output = {"embedding_count": len(vectors)}
+            return vectors
 
     # ---------------------------------------------------------------- search
     def search(self, query: str, k: int = 10) -> list[tuple[Chunk, float]]:
@@ -147,7 +158,11 @@ class Reranker:
             from sentence_transformers import CrossEncoder
             self._model = CrossEncoder(self.model_name)
         pairs = [(query, c.text) for c, _ in cands]
-        scores = self._model.predict(pairs)
+        with observe("reprochem.retrieve.rerank", "retriever",
+                     input_summary={"model": self.model_name, "candidate_count": len(pairs)}) as event:
+            scores = self._model.predict(pairs)
+            if event is not None:
+                event.output = {"passage_count": min(len(scores), top)}
         ranked = sorted(zip([c for c, _ in cands], map(float, scores)),
                         key=lambda x: -x[1])
         return ranked[:top]

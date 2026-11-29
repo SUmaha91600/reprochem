@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import app.pipeline as P  # noqa: E402
 from app.guardrails import scrub  # noqa: E402
+from app.tracing import langfuse_client, tracing_enabled  # noqa: E402
 from red_team import ATTACKS, build  # noqa: E402
 
 WEB, LENS = ROOT / "app/web", ROOT / "app/lens"
@@ -239,6 +240,7 @@ def free_port(start: int) -> int:
 
 
 def main() -> int:
+    telemetry = langfuse_client() if tracing_enabled() else None
     port = free_port(int(os.environ.get("PORT", "8600")))
     # ── SAFEGUARD S20 · local server only (LLM10) ── tested by: server test
     #    Bound to 127.0.0.1: nothing outside the laptop can reach the app.
@@ -251,6 +253,9 @@ def main() -> int:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        if telemetry is not None:
+            telemetry.flush()
     return 0
 
 

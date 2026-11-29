@@ -1,6 +1,6 @@
 # S6–S7 · Langfuse tracing
 
-Each run creates a trace for each of the five numbered S5 requests. The root duration is wall-clock time. Model calls include both the LangGraph model and the extraction model called inside MCP. Tool counts cover the tools exposed to LangGraph. MCP calls are shown separately because they are nested inside those tools. Tokens are the provider's input and output counts, including reasoning tokens where the provider includes them. JSON metrics report `null` when any model call has no usage data.
+Each LangGraph request has an agent root with a stable name. Model generations, retrieval, embeddings, tool calls, and checks use distinct observation types. MCP transport is nested under the calling tool, with the MCP server's model calls and retrieval nested underneath. The root duration is wall-clock time. Agent tool calls and their nested MCP calls are counted separately. The table counts generations and their tokens. Embeddings in dense retrieval report provider input-token counts when available. JSON metrics report `null` if a generation lacks token counts.
 
 ## Run the five requests
 
@@ -17,21 +17,27 @@ uv run python agentic/S5_langgraph/run_requests.py --langfuse \
   --metrics-out /tmp/reprochem-metrics.json --runs-out /tmp/reprochem-runs.md
 ```
 
-The JSON includes each trace URL when export is enabled. Open the five traces to inspect tool and model calls, token counts, and elapsed time. Request text, paper excerpts, tool arguments, and raw provider errors are kept out of the export. The SDK export was tested against a local OTLP receiver, including parent span IDs and token counts. Cloud trace URLs require project credentials.
+The JSON includes each trace URL when export is enabled. The trace input contains the scenario number, and outputs summarize outcomes and counts. Individual steps report details such as the field searched, passage count, selected tools, or calculation status. Raw requests, model reasoning and responses, document contents and identifiers, tool arguments, and raw exceptions stay out of Langfuse.
+
+## Web application and MCP server
+
+Set `REPROCHEM_LANGFUSE=1` in the local `.env` to trace document analysis from the web app and Streamlit, and calls to the standalone MCP server. Install the `tracing` extra for these entry points. `LANGFUSE_TRACING_ENVIRONMENT` defaults to `development`. Filter by the `agent`, `document-analysis`, or `mcp` tag to distinguish the entry points. Telemetry is disabled by default for these services.
+
+ReproChem uses the Langfuse SDK on a dedicated OpenTelemetry provider and builds explicit input and output summaries because framework integrations capture raw prompts, arguments, and responses by default. [Langfuse tracing best practices](https://langfuse.com/docs/observability/best-practices)
 
 ## Five-request measurements
 
-These measurements come from live Groq runs with `openai/gpt-oss-120b` as the agent and `qwen/qwen3.8-27b` as the extraction model. Request 2 was replayed separately after the final correction. Request 3 uses the S5 three-paper demo. Times include provider latency and may vary between runs.
+These measurements come from live Groq runs with `openai/gpt-oss-120b` as the agent and `qwen/qwen3.8-27b` as the extraction model. Request 3 uses the S5 three-paper demo. Times include provider latency and may vary between runs.
 
 | # | Request | Model calls | Agent tool calls | MCP calls | Total tokens | Seconds | Outcome |
 |---|---|---:|---:|---:|---:|---:|---|
-| 1 | Extract the seven fields | 9 | 1 | 1 | 11,209 | 22.34 | JSON method settings |
-| 2 | Prepare a job for a supplied protocol | 15 | 7 | 2 | 16,826 | 28.03 | Explicit refusal for SMD |
-| 3 | Check reporting across three papers | 25 | 3 | 3 | 35,339 | 247.03 | Completeness summary |
-| 4 | Reproduce a conformer ensemble | 14 | 6 | 2 | 32,742 | 167.55 | Extracted relevant settings, reported that CREST execution is unavailable |
-| 5 | Investigate a relative-energy discrepancy | 9 | 1 | 1 | 13,780 | 44.54 | Settings to check and missing evidence |
+| [1](https://cloud.langfuse.com/project/cmx2cim3a0127ad0d5x2nzo9z/traces/032bd5a7f194266a06fb707cee1d52c6) | Extract the seven fields | 9 | 1 | 1 | 12,233 | 48.44 | JSON method settings |
+| [2](https://cloud.langfuse.com/project/cmx2cim3a0127ad0d5x2nzo9z/traces/258256d0603bd7fa4a504f8d007c0808) | Prepare a job for a supplied protocol | 15 | 7 | 2 | 16,766 | 7.87 | Explicit refusal for SMD |
+| [3](https://cloud.langfuse.com/project/cmx2cim3a0127ad0d5x2nzo9z/traces/8b1c03aa8a1d19c75c344cceb7da5dbe) | Check reporting across three papers | 25 | 3 | 3 | 35,193 | 237.85 | Completeness summary |
+| [4](https://cloud.langfuse.com/project/cmx2cim3a0127ad0d5x2nzo9z/traces/49bce2030deeca4ddc51660e0f3fa978) | Reproduce a conformer ensemble | 13 | 5 | 2 | 28,780 | 158.24 | Extracted relevant settings and reported the CREST limitation |
+| [5](https://cloud.langfuse.com/project/cmx2cim3a0127ad0d5x2nzo9z/traces/8894f5c61b9e03260657f7c9cbfc7480) | Investigate a relative-energy discrepancy | 9 | 1 | 1 | 13,736 | 35.84 | Settings to check and missing evidence |
 
-The table was recorded locally. Inspection of the five runs in the team's Langfuse dashboard awaits the project's credentials.
+The five Cloud traces were read back with the official Langfuse CLI and checked against the local model and tool counts, tokens, and durations. The links require access to the team's project. Additional synthetic runs verified the Web endpoint, standalone MCP tools, embedding observations, and error redaction in Langfuse.
 
 ## Failure found in request 2
 

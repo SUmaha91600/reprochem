@@ -72,8 +72,11 @@ def mcp(name: str, args: dict) -> dict:
         async with Client(mcp_server) as client:
             return (await client.call_tool(name, args)).structured_content
     try:
-        with observe(name, "mcp"):
-            return asyncio.run(call())
+        with observe(f"mcp.{name}", "mcp") as event:
+            result = asyncio.run(call())
+            if event is not None:
+                event.output = {"has_structured_result": bool(result)}
+            return result
     except Exception as err:                                    # noqa: BLE001
         return {"error": f"{type(err).__name__}: {str(err)[:300]}"}
 
@@ -85,10 +88,14 @@ def values(card: dict) -> dict:
 def traced_tool(function):
     @wraps(function)
     def traced(*args, **kwargs):
-        with observe(function.__name__, "tool") as event:
+        paper = kwargs.get("paper_id", args[0] if args else None)
+        with observe(function.__name__, "tool", input_summary={"source": "request" if paper == "request" else "paper"}) as event:
             result = function(*args, **kwargs)
-            if event is not None and result.startswith("ERROR:"):
-                event.error = "ToolFailure"
+            if event is not None:
+                failed = result.startswith("ERROR:")
+                event.output = {"outcome": "failed" if failed else "finished"}
+                if failed:
+                    event.error = "ToolFailure"
             return result
 
     return tool(traced)

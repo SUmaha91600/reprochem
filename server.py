@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 import app.pipeline as P  # noqa: E402
 from app.retrieval import Retriever  # noqa: E402
 from app.schema import MethodCard  # noqa: E402
+from app.tracing import langfuse_client, trace_entry, tracing_enabled  # noqa: E402
 from app.tool_schemas import (  # noqa: E402
     TOOLS,
     ChunkOutput,
@@ -63,11 +64,14 @@ def _annotations(name: str) -> ToolAnnotations:
 @mcp.tool(name="parse_document", description=DESCRIPTIONS["parse_document"],
           annotations=_annotations("parse_document"))
 def parse_document(markdown: Markdown, paper_id: PaperId) -> ParsedDocumentOutput:
-    chunks = P.parse(markdown, paper_id)
-    return ParsedDocumentOutput(
-        paper_id=paper_id,
-        chunks=[ChunkOutput(id=c.id, text=c.text, section=c.meta.get("section")) for c in chunks],
-    )
+    with trace_entry("reprochem.mcp.parse", "tool", "mcp", {"format": "markdown"}) as trace:
+        chunks = P.parse(markdown, paper_id)
+        if trace is not None:
+            trace.output = {"passage_count": len(chunks)}
+        return ParsedDocumentOutput(
+            paper_id=paper_id,
+            chunks=[ChunkOutput(id=c.id, text=c.text, section=c.meta.get("section")) for c in chunks],
+        )
 
 
 @mcp.tool(name="extract_method_card", description=DESCRIPTIONS["extract_method_card"],
@@ -77,12 +81,16 @@ def extract_method_card(
     paper_id: PaperId,
     mode: Literal["bm25", "dense", "hybrid", "rerank"] = "rerank",
 ) -> ExtractMethodCardOutput:
-    retriever = Retriever(P.parse(markdown, paper_id), P.CFG["retrieval"])
-    card = P.extract(retriever, paper_id, mode=mode)
-    return ExtractMethodCardOutput(
-        card=card, missing=card.missing(),
-        effective_mode=getattr(retriever, "last_mode", mode),
-    )
+    with trace_entry("reprochem.mcp.extract", "tool", "mcp", {"retrieval_mode": mode}) as trace:
+        retriever = Retriever(P.parse(markdown, paper_id), P.CFG["retrieval"])
+        card = P.extract(retriever, paper_id, mode=mode)
+        missing = card.missing()
+        if trace is not None:
+            trace.output = {"missing_fields": missing}
+        return ExtractMethodCardOutput(
+            card=card, missing=missing,
+            effective_mode=getattr(retriever, "last_mode", mode),
+        )
 
 
 @mcp.tool(name="compile_and_validate_job", description=DESCRIPTIONS["compile_and_validate_job"],
@@ -92,13 +100,21 @@ def compile_and_validate_job(
     molecule_smiles: Annotated[str, Field(min_length=1)],
     n_heavy_atoms: Annotated[int, Field(ge=0)],
 ) -> CompileAndValidateOutput:
-    spec, note = P.compile_spec(card, molecule_smiles)
-    validation = ValidationOutput(**P.validate(spec, n_heavy_atoms)) if spec else None
-    return CompileAndValidateOutput(spec=spec, compile_note=note, validation=validation)
+    with trace_entry("reprochem.mcp.compile", "tool", "mcp", {"task": card.task}) as trace:
+        spec, note = P.compile_spec(card, molecule_smiles)
+        validation = ValidationOutput(**P.validate(spec, n_heavy_atoms)) if spec else None
+        if trace is not None:
+            trace.output = {"status": validation.status if validation else "blocked"}
+        return CompileAndValidateOutput(spec=spec, compile_note=note, validation=validation)
 
 
 if __name__ == "__main__":
-    if "--http" in sys.argv:
-        mcp.run(transport="http", host="127.0.0.1", port=8765)
-    else:
-        mcp.run()
+    telemetry = langfuse_client() if tracing_enabled() else None
+    try:
+        if "--http" in sys.argv:
+            mcp.run(transport="http", host="127.0.0.1", port=8765)
+        else:
+            mcp.run()
+    finally:
+        if telemetry is not None:
+            telemetry.flush()
