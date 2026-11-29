@@ -1,0 +1,121 @@
+paper_id,label,kind,metals,note
+2610.10298,0,none,,
+2610.10161,0,none,,
+2610.10001,0,none,,
+2610.09924,0,none,,
+2610.09705,0,none,,
+2610.09685,0,none,,"water on graphene and hBN, metals only in references"
+2610.09389,0,none,,"ZnO is an experimental substrate, not a computed system"
+2610.09268,1,atoms,Yb,molecular dynamics of a single trapped Yb+ ion in a Rb bath
+2610.09260,0,none,,
+2610.09151,0,none,,
+2610.08750,0,none,,
+2610.08495,0,none,,
+2610.08020,0,none,,
+2610.07512,0,none,,
+2610.07440,0,none,,
+2610.06577,0,none,,
+2610.04534,0,none,,
+2610.04224,0,none,,
+2610.04107,0,none,,
+2610.03613,0,none,,
+2610.03583,0,none,,
+2610.03462,0,none,,"transition-metal complexes cited as motivation, no calculation on one"
+2610.03444,0,none,,
+2610.03271,0,none,,
+2610.02916,1,periodic,Cd,Bethe-Salpeter excitations of CdSe
+2610.02905,1,periodic,W,boron and lithium on tungsten surfaces
+2610.02592,1,periodic,Fe,"single-atom Fe-N4 centres in graphene, published data"
+2610.02574,0,none,,
+2610.02167,0,none,,
+2610.01954,1,molecular,Ru,active spaces of the ruthenium complex TLD-1411
+2610.01880,0,none,,
+2610.01771,0,none,,
+2610.01624,1,atoms,all,"isolated atoms of all 118 elements, Dirac-Hartree-Fock"
+2610.01598,0,none,,
+2610.01549,0,none,,
+2610.01381,0,none,,
+2610.00876,0,none,,
+2610.00565,0,none,,
+2609.40254,0,none,,
+2609.40151,0,none,,
+2609.40142,0,none,,
+2609.40135,0,none,,
+2609.39060,1,periodic,Ni,"Ni-containing CH3 adsorption structures, catalyst screening"
+2609.38750,0,none,,
+2609.38518,1,cluster,Cr,MIL-101(Cr) secondary building unit
+2609.37896,0,none,,
+2610.02242,0,none,,"PdCl2 appears in reaction conditions of an LLM benchmark, nothing computed"
+2609.37733,0,none,,
+2609.37428,0,none,,
+2609.37166,0,none,,
+2609.36947,0,none,,
+2609.36266,0,none,,
+2609.36244,0,none,,
+2609.36197,0,none,,
+2609.35484,0,none,,
+2609.35116,0,none,,
+2609.34713,0,none,,
+2609.34592,0,none,,
+2609.33934,0,none,,
+2609.33784,0,none,,
+2607.21465,0,none,,biography of A. D. Becke
+2305.18454,0,none,,
+2509.18478,0,none,,
+2102.13579,0,none,,
+2511.17767,0,none,,
+2303.08708,0,none,,
+2311.01604,0,none,,copper complexes only in the introduction and references
+1512.08572,0,none,,
+2504.17107,0,none,,
+2110.02596,0,none,,
+2305.07227,1,molecular,Fe Mo,dimeric model of nitrogenase Fe-S clusters
+2110.03421,0,none,,"main-group metals only (Li, Na, K, Be, Mg, Ca, Al): out of scope"
+2510.09532,1,molecular,Sc-Zn,"22 3d transition-metal complexes, AFQMC benchmark"
+2605.10266,0,none,,
+1804.05673,0,none,,'U' counts are not uranium
+2407.20050,0,none,,
+2111.04169,1,molecular,Ir,phosphorescent Ir(III) complexes
+2202.02370,0,none,,
+2207.09028,1,periodic,Zn Cd,"band gaps of ZnS, ZnSe, CdS, CdSe solids"
+2501.18876,0,none,,
+2401.07597,0,none,,
+2405.17271,0,none,,
+2605.30889,0,none,,
+2406.02341,0,none,,
+2011.11601,0,none,,
+2604.16897,0,none,,
+2411.10893,0,none,,"iodine, no metal"
+2609.21678,1,cluster,Pd Pt Ag Au,noble-metal-doped B12N12 nanocages
+2609.17385,1,molecular,3d,"spin densities, test set includes transition-metal complexes"
+2601.07078,0,none,,
+2504.05542,1,molecular,U,linear and bent uranyl complexes
+2207.04987,1,cluster,Ti,TiO2 nanoclusters (gold-set paper)
+2308.11196,0,none,,
+2311.01704,1,molecular,Ru Fe,"Ru(II) polypyridyl complexes, 3MLCT and 3MC states"
+2406.14149,0,none,,
+2107.00299,0,none,,
+2604.17536,0,none,,
+2512.13579,0,none,,
+2511.19002,0,none,,
+2208.13570,1,molecular,Po,[Po(H2O)n]4+ and [PoCln]4-n complexes
+2006.04742,0,none,,'W' counts are the W4 benchmark
+2602.13187,0,none,,
+1305.0676,0,none,,
+2603.20419,0,none,,
+2103.09972,0,none,,
+2505.09606,0,none,,
+2207.03587,0,none,,
+2206.01993,1,cluster,Cu,Cu4 cluster example in the KSSOLV 2.0 software paper
+1603.03428,0,none,,
+2609.17711,0,none,,
+2211.07103,0,none,,
+2205.02623,0,none,,
+2510.24063,0,none,,
+1901.03408,0,none,,
+2201.06514,1,molecular,Fe,Fe(PDI) catalyst studied as the realistic case
+2504.20955,0,none,,
+2602.15700,0,none,,
+2505.08195,0,none,,
+2507.17992,0,none,,
+2604.26428,1,periodic,Ti,ethylbenzene on rutile TiO2(110) surface

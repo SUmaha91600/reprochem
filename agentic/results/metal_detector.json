@@ -1,0 +1,83 @@
+{
+  "labels": "agentic/auditor/eval/metal_labels.csv",
+  "n_papers": 120,
+  "confusion": {
+    "tp": 20,
+    "fp": 4,
+    "fn": 1,
+    "tn": 95
+  },
+  "precision": {
+    "value": 0.833,
+    "k": 20,
+    "n": 24,
+    "ci95": [
+      0.626,
+      0.953
+    ]
+  },
+  "recall": {
+    "value": 0.952,
+    "k": 20,
+    "n": 21,
+    "ci95": [
+      0.762,
+      0.999
+    ]
+  },
+  "recall_molecular_or_cluster": {
+    "value": 1.0,
+    "k": 13,
+    "n": 13,
+    "ci95": [
+      0.753,
+      1.0
+    ]
+  },
+  "errors": [
+    {
+      "paper_id": "2610.03462",
+      "label": 0,
+      "kind": "none",
+      "elements": {
+        "Fe": 4
+      },
+      "note": "transition-metal complexes cited as motivation, no calculation on one"
+    },
+    {
+      "paper_id": "2610.02592",
+      "label": 1,
+      "kind": "periodic",
+      "elements": {},
+      "note": "single-atom Fe-N4 centres in graphene, published data"
+    },
+    {
+      "paper_id": "2610.02242",
+      "label": 0,
+      "kind": "none",
+      "elements": {
+        "Pd": 3
+      },
+      "note": "PdCl2 appears in reaction conditions of an LLM benchmark, nothing computed"
+    },
+    {
+      "paper_id": "2601.07078",
+      "label": 0,
+      "kind": "none",
+      "elements": {
+        "Pd": 3
+      },
+      "note": ""
+    },
+    {
+      "paper_id": "2006.04742",
+      "label": 0,
+      "kind": "none",
+      "elements": {
+        "Cu": 2,
+        "Fe": 3
+      },
+      "note": "'W' counts are the W4 benchmark"
+    }
+  ]
+}

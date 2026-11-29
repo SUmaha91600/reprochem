@@ -33,15 +33,21 @@ chem = [
     "rdkit==2026.3.6",
     "pyscf==2.14.0",
     "geometric==1.1.1",
-    "pyscf-dispersion==1.5.0",
+    "pyscf-dispersion==1.5.0 ; sys_platform == 'linux'",  # no macOS arm64 wheel
 ]
 full = ["reprochem[convert,rerank,chem]"]
 train = [
     "mlx-lm>=0.29.1 ; sys_platform == 'darwin'",
 ]
 agents = [
+    "gradio>=6.17.3",
     "langchain-openai>=1.7.4",
+    "langfuse>=5.2.0",
     "langgraph>=1.2.20",
+]
+docs = [
+    "python-docx>=1.2.0",
+    "python-pptx>=1.0.2",
 ]
 
 # Pas de [build-system] : uv traite le dépôt comme un projet « virtuel ». Il gère
@@ -53,3 +59,7 @@ agents = [
 # pas les versions épinglées ci-dessus. `uv sync --locked` échoue si les deux
 # divergent, ce qui est exactement ce qu'on veut en intégration continue.
 default-groups = []
+
+[tool.pytest.ini_options]
+# Tests import app/ and agentic/ from the repository root (the project is not installed).
+pythonpath = ["."]

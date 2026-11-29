@@ -1,0 +1,159 @@
+[
+  {
+    "rule": "G1 missing_charge",
+    "status": "VERIFIED",
+    "doi": "10.1002/anie.202205735",
+    "short_citation": "Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)",
+    "title": "Best-Practice DFT Protocols for Basic Molecular Computational Chemistry",
+    "supporting_quote": "the most typical user errors concern the starting structure(s) and mistakes in the input resulting in wrong charge, spin, or protonation states, which drastically alter the results",
+    "quote_from": "full text, Section 3.1 Molecular Structure (Europe PMC PMC9826355)",
+    "checked_via": "Crossref (title, authors, journal, vol 61, issue 42, article e202205735, 2022); full-text XML from Europe PMC",
+    "secondary_source": {
+      "doi": "10.1351/pac199870041015",
+      "short_citation": "Boggs, Pure Appl. Chem. 70, 1015-1018 (1998) (IUPAC Recommendations 1998)",
+      "supporting_quote": "Enough information should be given to enable the reader to repeat the calculation.",
+      "quote_from": "full text (De Gruyter, free access)",
+      "checked_via": "Crossref + De Gruyter full text"
+    },
+    "note": "Neither source says 'report the total charge' verbatim. Bursch shows charge changes the result; Boggs (IUPAC) requires enough detail to repeat the calculation. The rule follows from the two together."
+  },
+  {
+    "rule": "G2 missing_multiplicity",
+    "status": "VERIFIED",
+    "doi": "10.1002/anie.202205735",
+    "short_citation": "Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)",
+    "title": "Best-Practice DFT Protocols for Basic Molecular Computational Chemistry",
+    "supporting_quote": "mistakes in the input resulting in wrong charge, spin, or protonation states, which drastically alter the results [...] Be more careful with open-shell systems (low-spin in particular).",
+    "quote_from": "full text, Sections 3.1 and 2.2 (Europe PMC PMC9826355)",
+    "checked_via": "Crossref + Europe PMC full text",
+    "secondary_source": {
+      "doi": "10.1351/pac199870041015",
+      "short_citation": "Boggs, Pure Appl. Chem. 70, 1015-1018 (1998)",
+      "supporting_quote": "Enough information should be given to enable the reader to repeat the calculation.",
+      "quote_from": "full text",
+      "checked_via": "Crossref + De Gruyter full text"
+    },
+    "note": "Same caveat as G1: no verbatim 'state the multiplicity' requirement. The transition-metal part of the rule is better carried by Harvey 2004 (see M1)."
+  },
+  {
+    "rule": "G3 no_dispersion",
+    "status": "VERIFIED",
+    "doi": "10.1002/anie.202205735",
+    "short_citation": "Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)",
+    "title": "Best-Practice DFT Protocols for Basic Molecular Computational Chemistry",
+    "supporting_quote": "We argue that nowadays, this is indispensable in any DFT treatment, and do not see any chemical context in which the dispersion correction should be left out",
+    "quote_from": "full text, Section 2.4 (dispersion corrections; 'we recommend D4, D3, or VV10')",
+    "checked_via": "Crossref + Europe PMC full text",
+    "secondary_source": {
+      "doi": "10.1063/1.3382344",
+      "short_citation": "Grimme, Antony, Ehrlich, Krieg, J. Chem. Phys. 132, 154104 (2010)",
+      "title": "A consistent and accurate ab initio parametrization of density functional dispersion correction (DFT-D) for the 94 elements H-Pu",
+      "supporting_quote": "We propose the revised DFT-D method as a general tool for the computation of the dispersion energy in molecules and solids of any kind",
+      "quote_from": "abstract",
+      "checked_via": "Crossref (metadata + abstract)"
+    },
+    "tertiary_source": {
+      "doi": "10.1002/jcc.21759",
+      "short_citation": "Grimme, Ehrlich, Goerigk, J. Comput. Chem. 32, 1456-1465 (2011)",
+      "supporting_quote": "For noncovalent interaction energies BJ-damping performs slightly better but both variants can be recommended in general.",
+      "quote_from": "abstract",
+      "checked_via": "Crossref (metadata + abstract)"
+    }
+  },
+  {
+    "rule": "G4 basis_too_small",
+    "status": "VERIFIED",
+    "doi": "10.1002/anie.202205735",
+    "short_citation": "Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)",
+    "title": "Best-Practice DFT Protocols for Basic Molecular Computational Chemistry",
+    "supporting_quote": "minimal basis sets should be avoided in general as the errors become uncontrollable. [...] Try to approach a reasonable basis set size (>=TZ) for energy-related properties. Consider adding polarization functions",
+    "quote_from": "full text, Section 2.5 basis sets and its Recommendations box",
+    "checked_via": "Crossref + Europe PMC full text",
+    "note": "Same paper shows B3LYP-D3/6-31G* gives 'strong BSSE-induced overbinding' (example 4.2). Weigend & Ahlrichs 2005 (10.1039/b508541a, verified on Crossref and PubMed) designs def2 SV/TZV/QZV sets, but its abstract only says 'recommendations are given'; it does not state the claim, so it is not used as the main source."
+  },
+  {
+    "rule": "G5 dispersion_double_counting",
+    "status": "VERIFIED",
+    "doi": "10.1039/b810189b",
+    "short_citation": "Chai, Head-Gordon, Phys. Chem. Chem. Phys. 10, 6615-6620 (2008)",
+    "title": "Long-range corrected hybrid density functionals with damped atom-atom dispersion corrections",
+    "supporting_quote": "We report re-optimization of a recently proposed long-range corrected (LC) hybrid density functional [...] to include empirical atom-atom dispersion corrections. The resulting functional, omegaB97X-D",
+    "quote_from": "abstract",
+    "checked_via": "Crossref (metadata); abstract from PubMed PMID 18989472",
+    "secondary_source": {
+      "doi": "10.1002/jcc.20495",
+      "short_citation": "Grimme, J. Comput. Chem. 27, 1787-1799 (2006)",
+      "title": "Semiempirical GGA-type density functional constructed with a long-range dispersion correction",
+      "supporting_quote": "B97-D [...] is explicitly parameterized by including damped atom-pairwise dispersion corrections",
+      "quote_from": "abstract",
+      "checked_via": "Crossref (metadata + abstract)"
+    },
+    "note": "Both abstracts show the dispersion term is built in and fitted together with the functional. Neither says verbatim 'do not add D3'; double counting is the direct consequence. For wB97X-V, Mardirossian & Head-Gordon, PCCP 16, 9904 (2014), 10.1039/c3cp54374a: title verified on Crossref ('with nonlocal correlation'), abstract not checked. Grimme et al. Chem. Rev. 116, 5105 (2016) verified on Crossref, but its abstract does not mention double counting."
+  },
+  {
+    "rule": "M1 metal_spin_state_unstated",
+    "status": "VERIFIED",
+    "doi": "10.1007/b97939",
+    "short_citation": "Harvey, Struct. Bond. 112, 151-184 (2004)",
+    "title": "DFT Computation of Relative Spin-State Energetics of Transition Metal Compounds",
+    "supporting_quote": "Large differences are found for computed splittings using different functionals, in particular between pure and hybrid functionals.",
+    "quote_from": "abstract (Springer chapter page)",
+    "checked_via": "Crossref (title, author, pages 151-184, 2004; volume missing in Crossref) + Springer page (Structure and Bonding vol 112)",
+    "note": "Harvey shows the spin-state ordering is uncertain at the DFT level. That the state must be stated and justified is the reporting consequence; Harvey does not phrase it as a rule. Swart 2008 (10.1021/ct800277a) is verified on Crossref and PubMed, but its abstract is an OPBE benchmark, not this claim, so it is not used."
+  },
+  {
+    "rule": "M2 heavy_metal_no_ecp_or_relativistic",
+    "status": "VERIFIED",
+    "doi": "10.1002/anie.202205735",
+    "short_citation": "Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)",
+    "title": "Best-Practice DFT Protocols for Basic Molecular Computational Chemistry",
+    "supporting_quote": "If heavy atoms are present (Z >36), apply effective core potentials. [...] explicitly relativistic all-electron calculations with special Hamiltonians, such as X2C, ZORA, or DKH may be necessary.",
+    "quote_from": "full text, Section 2.5 and Recommendations box",
+    "checked_via": "Crossref + Europe PMC full text",
+    "secondary_source": {
+      "doi": "10.1007/BF01114537",
+      "short_citation": "Andrae, Haeussermann, Dolg, Stoll, Preuss, Theor. Chim. Acta 77, 123-141 (1990)",
+      "title": "Energy-adjusted ab initio pseudopotentials for the second and third row transition elements",
+      "supporting_quote": "Nonrelativistic and quasirelativistic ab initio pseudopotentials substituting the M(Z-28)+-core orbitals of the second row transition elements and the M(Z-60)+-core orbitals of the third row",
+      "quote_from": "abstract (Springer 'Summary')",
+      "checked_via": "Crossref + Springer page"
+    },
+    "tertiary_source": {
+      "doi": "10.1063/1.448799",
+      "short_citation": "Hay, Wadt, J. Chem. Phys. 82, 270-283 (1985)",
+      "supporting_quote": "For the second and third transition series relative ECP's have been generated which also incorporate the mass-velocity and Darwin relativistic effects into the potential.",
+      "quote_from": "abstract",
+      "checked_via": "Crossref (metadata + abstract)"
+    },
+    "note": "Bursch's Z>36 rule covers lanthanides and actinides in general terms. Andrae 1990 and Hay & Wadt 1985 cover 4d/5d transition metals only."
+  },
+  {
+    "rule": "M3 spin_state_functional_sensitivity",
+    "status": "VERIFIED",
+    "doi": "10.1007/s00214-001-0300-3",
+    "short_citation": "Reiher, Salomon, Hess, Theor. Chem. Acc. 107, 48-55 (2001)",
+    "title": "Reparameterization of hybrid functionals based on energy differences of states of different multiplicity",
+    "supporting_quote": "the high-spin state is systematically favoured in Hartree-Fock-type theories [...] the admixture of exact exchange to a given density functional will heavily influence the energy splitting between states of different multiplicity.",
+    "quote_from": "abstract (Springer page)",
+    "checked_via": "Crossref + Springer page",
+    "secondary_source": {
+      "doi": "10.1007/b97939",
+      "short_citation": "Harvey, Struct. Bond. 112, 151-184 (2004)",
+      "supporting_quote": "Large differences are found for computed splittings using different functionals, in particular between pure and hybrid functionals.",
+      "quote_from": "abstract",
+      "checked_via": "Crossref + Springer page"
+    },
+    "note": "The abstract also says 'the energy splitting depends linearly on the coefficient of exact exchange admixture' (Fe(II)-S complexes). The other half of the rule, that pure GGAs favour low spin, follows from this; it is not stated verbatim."
+  },
+  {
+    "rule": "FACT def2_uses_ECP_beyond_Kr",
+    "status": "VERIFIED",
+    "doi": "10.1002/anie.202205735",
+    "short_citation": "Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)",
+    "title": "Best-Practice DFT Protocols for Basic Molecular Computational Chemistry",
+    "supporting_quote": "If heavy elements are involved, def2-XVP basis sets use the matching Stuttgart-Cologne effective core potentials (def2-ECPs for Z >36) to replace the inner core electrons.",
+    "quote_from": "full text, Section 2.5 (cites Andrae et al. 1990 as ref. 125)",
+    "checked_via": "Crossref + Europe PMC full text. Weigend & Ahlrichs 2005 (10.1039/b508541a) verified on Crossref/PubMed; its abstract does not mention ECPs and its full text is paywalled",
+    "note": "Z>36 means Rb onward (Kr is Z=36), so def2-* on a 4d/5d metal implies an ECP. Caveat: the Weigend & Ahlrichs 2005 abstract says its test set covers '(nearly) all elements-except lanthanides' and the title stops at Rn. Do not cite Weigend & Ahlrichs 2005 for def2 on lanthanides or actinides."
+  }
+]

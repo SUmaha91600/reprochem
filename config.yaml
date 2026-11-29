@@ -40,6 +40,39 @@ agent:
   max_attempts: 3           # compile attempts per request
   max_lessons: 20           # per section of lessons.md
 
+# ReproChem Auditor (agentic/auditor/): audits the protocol of a report.
+# Read by agentic/auditor/settings.py; REPROCHEM_AUDITOR_* variables override the model.
+auditor:
+  # The extraction stays on the local student: the report never leaves the laptop to be read.
+  extraction:
+    base_url: mlx
+    name: models/qwen3-1.7b-4bit
+    adapter: adapters/qwen3-1.7b-reprochem
+    mode: bm25
+  # The agent model only sees the card, the findings and public corpus passages.
+  model:
+    base_url: https://api.groq.com/openai/v1
+    name: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY
+    temperature: 0
+    max_tokens: 3000          # gpt-oss reasons before it answers
+    reasoning_effort: low
+  # Tried in this order when the primary model fails (connection, rate limit, 5xx).
+  fallbacks:
+    - {base_url: "http://localhost:11434/v1", name: "qwen3:8b", api_key_env: none, local: true}
+    - {base_url: "https://api.groq.com/openai/v1", name: "openai/gpt-oss-20b", api_key_env: GROQ_API_KEY}
+  budgets:
+    max_steps: 8              # model calls per task (S1 lab default: 8 steps)
+    max_tokens: 20000         # tokens per task, all model calls together
+    max_seconds: 240          # wall time per task, extraction included
+    max_searches: 4           # search_protocols calls per task (original query + rewrites)
+  corpus:
+    md_dir: data/papers/md
+    top_k: 3                  # same as the extraction retrieval
+  check:
+    # The write tool runs only on small model systems; the cost gate of compiler.max_basis_functions applies too.
+    max_heavy_atoms: 12
+
 prompts:
   extract: prompts/extract_v2.txt   # v2: geometry step, value copied verbatim
   compile: prompts/compile_v2.txt   # v2: converts the paper's notation to canonical form
