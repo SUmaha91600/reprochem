@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import time
 
 from agentic.auditor import settings
@@ -20,6 +21,7 @@ from agentic.auditor.runner import run_request
 
 from .cases import CASES, Case
 from .checks import score
+from .metrics import cost
 from .variants import ALL
 
 OUT = settings.RESULTS / "eval_runs.jsonl"
@@ -63,6 +65,8 @@ def run_case(case: Case, rep: int, counter: RetryCounter) -> dict:
             "primary_model": res["primary_model"], "models_used": res["summary"]["models_used"],
             "fallback_used": res["fallback_used"], "seconds": res["seconds"],
             "input_tokens": res["summary"]["input_tokens"], "output_tokens": res["summary"]["output_tokens"],
+            "real_cost_usd": res["summary"].get("real_cost_usd"), "generation_ids": res["summary"].get("generation_ids", []),
+            "route": os.environ.get("REPROCHEM_AUDITOR_ROUTE", "groq"), "base_url": res.get("primary_base_url"),
             "model_calls": res["memory"]["model_calls"], "rate_limit_retries": counter.count,
             "steps": [e["step"] for e in res["memory"]["journal"]], "score": score(case, res),
             "answer": res["answer"], "memory": res["memory"], "approvals": res["approvals"]}
@@ -75,6 +79,7 @@ def main() -> None:
     ap.add_argument("--only", nargs="*", help="case ids")
     ap.add_argument("--pause", type=float, default=45, help="seconds between runs")
     ap.add_argument("--out", default="eval_runs", help="file name in agentic/results/, without .jsonl")
+    ap.add_argument("--max-cost", type=float, default=1.0, help="stop when the run's list-price cost passes this (USD)")
     args = ap.parse_args()
     global OUT
     OUT = settings.RESULTS / f"{args.out}.jsonl"
@@ -82,6 +87,7 @@ def main() -> None:
     logging.getLogger("openai").addHandler(counter)
     logging.getLogger("openai").setLevel(logging.INFO)
     skip = done()
+    spent = 0.0
     cases = [c for c in CASES if not args.only or c.id in args.only]
     for rep in range(1, args.k + 1):
         for case in cases:
@@ -90,9 +96,16 @@ def main() -> None:
             row = run_case(case, rep, counter)
             with OUT.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-            print(f"{case.id} rep {rep}: pass={row['score']['pass']} {row['seconds']} s "
+            spent += row["real_cost_usd"] if row["real_cost_usd"] is not None else cost(row)
+            print(f"{case.id} rep {rep}: pass={row['score']['pass']} {row['seconds']} s ${spent:.4f} so far "
                   f"{row['input_tokens']}+{row['output_tokens']} tok retries={row['rate_limit_retries']} "
                   f"models={row['models_used']}", flush=True)
+            if "429" in row["answer"] or row["rate_limit_retries"]:
+                print("STOP: a 429 or a rate-limit retry appeared", flush=True)
+                return
+            if spent > args.max_cost:
+                print(f"STOP: cost {spent:.4f} USD passed {args.max_cost}", flush=True)
+                return
             time.sleep(args.pause)
 
 

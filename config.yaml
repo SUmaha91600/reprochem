@@ -57,6 +57,17 @@ auditor:
     temperature: 0
     max_tokens: 3000          # gpt-oss reasons before it answers
     reasoning_effort: low
+  # Same model and provider through OpenRouter (pay as you go): used for the final S9 run, because
+  # the Groq free tier caps gpt-oss-120b at 200,000 tokens per day. REPROCHEM_AUDITOR_ROUTE=openrouter selects it.
+  model_openrouter:
+    base_url: https://openrouter.ai/api/v1
+    name: openai/gpt-oss-120b
+    api_key_env: OPENROUTER_API_KEY
+    temperature: 0
+    max_tokens: 3000
+    reasoning_effort: low
+    # Pinned to Groq, never routed elsewhere; usage.include returns the real cost of each call.
+    extra_body: {provider: {order: ["Groq"], allow_fallbacks: false}, usage: {include: true}}
   # Tried in this order when the primary model fails (connection, rate limit, 5xx).
   fallbacks:
     - {base_url: "http://localhost:11434/v1", name: "qwen3:8b", api_key_env: none, local: true}

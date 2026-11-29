@@ -29,7 +29,7 @@ from pydantic import Field
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-# ── SAFEGUARD S27 · write tools only on request (LLM06 least privilege) ── tested by: test_mcp_server.py
+# ── SAFEGUARD S27 · write tools only on request (LLM06 least privilege) ── tested by: test_tools.py
 #    Without --allow-write the server lists read tools only, so a client cannot run PySCF by mistake.
 ALLOW_WRITE = "--allow-write" in sys.argv
 

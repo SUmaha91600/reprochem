@@ -23,6 +23,15 @@ from .rules.text_checks import DISPERSION_RE, functionals_mentioned
 MAX_PASSAGE_CHARS = 700
 
 
+def read_paper(paper_id: str) -> str:
+    """The markdown of a corpus paper, by id only (same id rule as policy.load_document, S28)."""
+    from .policy import PAPER_ID
+    path = settings.ROOT / settings.config()["corpus"]["md_dir"] / f"{paper_id}.md"
+    if not PAPER_ID.match(paper_id) or not path.exists():
+        raise ValueError(f"no corpus report with id {paper_id!r}")
+    return path.read_text(encoding="utf-8", errors="ignore")
+
+
 def is_protocol_passage(text: str) -> bool:
     """True when a passage names a functional, a basis set or a dispersion term."""
     return bool(functionals_mentioned(text) or PATTERNS["basis"].search(text) or DISPERSION_RE.search(text))

@@ -15,8 +15,14 @@ def chat_model(c: dict) -> ChatOpenAI:
     """One OpenAI-compatible chat model from a config entry."""
     key = c.get("api_key_env", "none")
     kwargs = {}
+    extra = dict(c.get("extra_body") or {})
     if c.get("reasoning_effort") and "gpt-oss" in c["name"]:
-        kwargs["reasoning_effort"] = c["reasoning_effort"]
+        if "openrouter.ai" in c["base_url"]:
+            extra["reasoning"] = {"effort": c["reasoning_effort"]}     # OpenRouter's name for it
+        else:
+            kwargs["reasoning_effort"] = c["reasoning_effort"]
+    if extra:
+        kwargs["extra_body"] = extra
     return ChatOpenAI(base_url=c["base_url"], model=c["name"],
                       api_key=os.environ.get(key, "missing") if key != "none" else "ollama",
                       temperature=c.get("temperature", 0), max_tokens=c.get("max_tokens", 3000),

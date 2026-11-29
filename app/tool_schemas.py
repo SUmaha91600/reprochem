@@ -71,7 +71,9 @@ class CompileAndValidateOutput(StrictModel):
 
 # ── Auditor tools: parameters and outputs ─────────────────────────
 
-class AuditProtocolParams(ParseDocumentParams):
+class AuditProtocolParams(StrictModel):
+    paper_id: str = Field(min_length=1, description="Document identifier; alone, a corpus report id.")
+    markdown: str | None = Field(default=None, min_length=1, description="Document content; read from the corpus if absent.")
     card: MethodCard | None = Field(default=None, description="Card from extract_method_card; extracted if absent.")
 
 

@@ -27,8 +27,12 @@ class LocalTrace(BaseCallbackHandler):
         msg = getattr(gen, "message", None)
         usage = (getattr(msg, "usage_metadata", None) or {}) if msg else {}
         meta = (getattr(msg, "response_metadata", None) or {}) if msg else {}
+        usage_raw = meta.get("token_usage") or {}
         self.events.append({
             "type": "model", "model": meta.get("model_name") or meta.get("model"),
+            # OpenRouter returns the real cost of each call (usage.include) and a generation id
+            # whose provider can be checked afterwards; direct Groq calls have neither.
+            "cost_usd": usage_raw.get("cost"), "generation_id": meta.get("id"),
             "input_tokens": usage.get("input_tokens", 0), "output_tokens": usage.get("output_tokens", 0),
             "tool_calls": [c["name"] for c in (getattr(msg, "tool_calls", None) or [])],
             "seconds": round(time.time() - self._start.pop(run_id, time.time()), 2)})
@@ -66,4 +70,7 @@ class LocalTrace(BaseCallbackHandler):
                 "tool_calls": len(tools), "tools": [t["name"] for t in tools],
                 "input_tokens": sum(e["input_tokens"] for e in models),
                 "output_tokens": sum(e["output_tokens"] for e in models),
-                "models_used": sorted({e["model"] for e in models if e["model"]})}
+                "models_used": sorted({e["model"] for e in models if e["model"]}),
+                "real_cost_usd": (round(sum(e["cost_usd"] for e in models), 8)
+                                  if models and all(e.get("cost_usd") is not None for e in models) else None),
+                "generation_ids": [e["generation_id"] for e in models if e.get("generation_id")]}

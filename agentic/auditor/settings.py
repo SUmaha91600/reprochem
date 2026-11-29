@@ -38,7 +38,8 @@ def use_local_student() -> None:
 
 def agent_models() -> list[dict]:
     """Primary agent model first, then the fallbacks, each a dict with base_url, name, api_key_env."""
-    primary = dict(config()["model"])
+    route = os.environ.get("REPROCHEM_AUDITOR_ROUTE", "groq")
+    primary = dict(config()["model_openrouter" if route == "openrouter" else "model"])
     for key, env in (("base_url", "BASE_URL"), ("name", "MODEL"), ("api_key_env", "API_KEY_ENV")):
         primary[key] = os.environ.get(f"REPROCHEM_AUDITOR_{env}", primary[key])
     return [primary, *[dict(f) for f in config().get("fallbacks", [])]]

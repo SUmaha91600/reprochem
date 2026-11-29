@@ -23,10 +23,13 @@ READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_h
 WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
 
 
-def audit_protocol(markdown: Annotated[str, Field(min_length=1)],
-                   paper_id: Annotated[str, Field(min_length=1)],
+def audit_protocol(paper_id: Annotated[str, Field(min_length=1)],
+                   markdown: Annotated[str | None, Field(min_length=1)] = None,
                    card: MethodCard | None = None) -> AuditResult:
-    """Audit a report; without a card, the local student extracts it first."""
+    """Audit a report; without markdown, the corpus report of that id; without a card, the student extracts it."""
+    if markdown is None:
+        from agentic.auditor.corpus import read_paper
+        markdown = read_paper(paper_id)
     if card is None:
         from agentic.auditor.extraction import extract_card
         card, _ = extract_card(markdown, paper_id)

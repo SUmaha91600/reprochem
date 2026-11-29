@@ -83,7 +83,7 @@ class Session:
         primary = self.models[0]["name"]
         r = self.run
         return {"request": r.request, "answer": self.answer, "seconds": r.seconds(), "approvals": self.approvals,
-                "primary_model": primary, "fallback_used": any(m != primary for m in summary["models_used"]),
+                "primary_model": primary, "primary_base_url": self.models[0]["base_url"], "fallback_used": any(m != primary for m in summary["models_used"]),
                 "trace": self.trace.events, "summary": summary,
                 "memory": {"cards": r.cards, "audits": r.audits, "searches": r.searches, "checks": r.checks,
                            "journal": r.journal.entries, "reflections": r.reflections,
