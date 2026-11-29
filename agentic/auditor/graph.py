@@ -17,19 +17,24 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
-from . import policy, prompts
+from . import policy, prompts, settings
 from .llm import with_tools
 from .memory import Run, lessons
 
 # Any passage id in the answer, whatever wraps it: [2311.01704#3], 【2202.02370#1】, (2202.02370#1).
 # S5 trace, request 1: gpt-oss wrote 【...】 citations the bracket-only pattern did not see.
-CITATION = re.compile(r"(?<![\d.])(\d{4}\.\d{4,5}#\w+)")
+# S9 run B5: an uploaded report's passage ids (upload-xxxxxxxx#n) were cited too, unseen by the pattern.
+CITATION = re.compile(r"(?<![\w.])((?:\d{4}\.\d{4,5}|upload-[0-9a-f]{8})#\w+)")
+RULE_ID = re.compile(r"\b([GM][1-5])\b")
 
 
 def citation_problems(run: Run, answer: str) -> list[str]:
-    """Passage citations in the answer that no search of this run returned."""
-    return [f"passage [{c}] was not returned by search_protocols"
-            for c in CITATION.findall(answer) if c not in run.passage_ids]
+    """Passage citations no search returned, and rule ids cited when no audit ran."""
+    problems = [f"passage [{c}] was not returned by search_protocols"
+                for c in CITATION.findall(answer) if c not in run.passage_ids]
+    if not run.audits:   # S9 run A2: the agent named a rule "M1" and gave it a meaning of its own
+        problems += [f"rule {r} was cited but audit_protocol never ran" for r in sorted(set(RULE_ID.findall(answer)))]
+    return problems
 
 
 # What the request asks for, and the tool that must have been called for it.
@@ -39,6 +44,8 @@ REQUIREMENTS = [
     (re.compile(r"pyscf|run (?:a |the )?(?:small )?(?:pyscf )?check|run_check", re.I), "run_check",
      "The user asked for a PySCF check: call run_check now on a model system; the tool asks the "
      "person for approval itself."),
+    (re.compile(r"\baudit", re.I), "audit_protocol",
+     "The user asked for an audit: call audit_protocol on the report and report its findings by rule id."),
     (re.compile(r"cited fix|similar systems|what protocols|in our corpus", re.I), "search_protocols",
      "The user asked for fixes cited from the corpus: call search_protocols for the findings, "
      "then cite the passages."),
@@ -47,7 +54,8 @@ REQUIREMENTS = [
 
 def missing_requirements(run: Run) -> list[str]:
     """Instructions for each tool the request asked for that the run never called."""
-    called = {"run_check": bool(run.checks), "search_protocols": bool(run.searches)}
+    called = {"run_check": bool(run.checks), "search_protocols": bool(run.searches),
+              "audit_protocol": bool(run.audits)}
     return [msg for pattern, tool, msg in REQUIREMENTS if pattern.search(run.request) and not called[tool]]
 
 
@@ -70,7 +78,8 @@ def build(run: Run, tools: list, models: list[dict]):
     def verify(state: MessagesState):
         problems = citation_problems(run, state["messages"][-1].content or "") + missing_requirements(run)
         run.journal.add("verify", not problems, "; ".join(problems) or "citations ok")
-        if problems and run.reflections < 1 and not policy.budget_exceeded(run):
+        if problems and run.reflections < settings.budgets().get("max_reflections", 1) \
+                and not policy.budget_exceeded(run):
             run.reflections += 1
             return {"messages": [HumanMessage(prompts.REFLECT.format(problems="; ".join(problems)))]}
         return {}

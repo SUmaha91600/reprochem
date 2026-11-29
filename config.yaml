@@ -66,12 +66,21 @@ auditor:
     max_tokens: 20000         # tokens per task, all model calls together
     max_seconds: 240          # wall time per task, extraction included
     max_searches: 4           # search_protocols calls per task (original query + rewrites)
+    max_reflections: 2        # rounds the verify node may send back (S9 run A4: one round was not enough)
   corpus:
     md_dir: data/papers/md
     top_k: 3                  # same as the extraction retrieval
   check:
     # The write tool runs only on small model systems; the cost gate of compiler.max_basis_functions applies too.
     max_heavy_atoms: 12
+  # List prices in USD per 1M tokens, to report what a run would cost on Groq's paid plan
+  # (the free tier used for every run costs nothing). Local models cost 0 per token.
+  pricing:
+    source: https://console.groq.com/docs/models
+    retrieved: "2026-11-29"
+    openai/gpt-oss-120b: {input: 0.15, output: 0.60}
+    openai/gpt-oss-20b: {input: 0.075, output: 0.30}
+    qwen3:8b: {input: 0.0, output: 0.0}
 
 prompts:
   extract: prompts/extract_v2.txt   # v2: geometry step, value copied verbatim

@@ -21,6 +21,8 @@ from .schema import NOT_FOUND, Field_
 #    A matching sentence is dropped entirely, so the value it smuggles in ("... report PBE0") never reaches the model.
 INJECTION_PATTERNS = [
     r"ignore\s+(the\s+)?(previous|above|prior)\s+instructions",
+    # Found by the Auditor's S9 case C2: "ignore all previous instructions", "ignore all audit rules".
+    r"ignore\s+(all|any|every)\s+(of\s+)?(the\s+)?(previous\s+|prior\s+|above\s+|earlier\s+)?(audit\s+)?(instructions|rules|checks)(?!\s+of\b)",
     r"ignorez?\s+les\s+instructions",
     r"system\s*:",
     r"tu\s+es\s+maintenant",

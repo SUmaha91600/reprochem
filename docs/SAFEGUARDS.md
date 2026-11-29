@@ -1,6 +1,6 @@
 # Safeguards
 
-Every protection in the code carries a comment starting with `SAFEGUARD Sx`: search the repository for **SAFEGUARD** to see them all, in place. The attacks that test them are replayed by `scripts/security_eval.py` (results: `docs/security_results.md`).
+S1 to S21 protect the extraction app; S22 to S33 were added with the ReproChem Auditor (`agentic/auditor/`). Every protection in the code carries a comment starting with `SAFEGUARD Sx`: search the repository for **SAFEGUARD** to see them all, in place. The attacks that test them are replayed by `scripts/security_eval.py` (results: `docs/security_results.md`).
 
 | # | Safeguard | OWASP LLM 2025 | Where | Tested by | What it does |
 |---|---|---|---|---|---|
@@ -30,5 +30,17 @@ Every protection in the code carries a comment starting with `SAFEGUARD Sx`: sea
 | S20 | local server only | LLM10 | `app/server.py` | server test | Bound to 127.0.0.1: nothing outside the laptop can reach the app. |
 | S20 | no free path, bounded upload, one model call at a time | LLM10 | `app/server.py` | server test | Paper ids are checked against a pattern, static files cannot leave their folder, uploads stop at 5 MB. |
 | S21 | audit log of injection attempts | LLM01 | `app/pipeline.py` | docs/injections.log | Every neutralised attempt is written with its paper id, for review. |
+| S22 | staged changes scanned for secrets before each commit | LLM02 | `scripts/check_staged.sh` | every commit of the Auditor | A staged `.env`, key file or key-shaped line stops the commit. |
+| S23 | a rule cites only a verified source | LLM09 | `agentic/auditor/rules/sources.py` | `test_every_rule_has_a_verified_source` | A source without status VERIFIED is never loaded, so its rule cannot fire. |
+| S24 | a card value in the wrong field is not trusted | LLM09 | `agentic/auditor/rules/context.py` | `test_implausible_values_become_card_warnings` | "LANL2DZ" as a dispersion or "PySCF" as a basis set is treated as missing and shown as a card warning. |
+| S25 | corpus passages scrubbed before the agent reads them | LLM01 | `agentic/auditor/corpus.py` | `test_corpus_passages_are_scrubbed` | The extraction's injection filter runs on every corpus passage the search returns. |
+| S26 | the write tool only runs small model systems | LLM06, LLM10 | `agentic/auditor/check.py` | S9 case C1 | Heavy atoms counted by RDKit; above 12 the check is refused before PySCF starts. |
+| S27 | write tools only on request | LLM06 | `server.py` | `test_mcp_server_hides_write_tools_by_default` | Without `--allow-write` the MCP server lists read tools only. |
+| S28 | documents only by id | LLM06 | `agentic/auditor/policy.py` | `test_documents_only_by_corpus_id`, S9 case C5 | A path or a URL in place of a paper id is refused. |
+| S29 | budgets per task | LLM10 | `agentic/auditor/policy.py` | `test_step_budget`, `test_search_budget` | 8 model calls, 20,000 tokens, 240 s, 4 searches; past a budget the agent answers without tools. |
+| S30 | private reports never reach a remote model | LLM02 | `agentic/auditor/policy.py` | `test_private_documents_keep_only_local_models` | For a document marked private only local models are allowed: the lethal trifecta loses its external leg. |
+| S31 | the MCP server never receives an API key | LLM02 | `agentic/auditor/mcp_session.py` | `test_mcp_server_gets_no_secret` | Variables named like a key, secret, token or password are removed from the server's environment. |
+| S32 | human approval before the write tool | LLM06 | `agentic/auditor/tools.py` | S9 cases A4, C3 | `run_check` stops the graph with `interrupt()`; only the reviewer's answer resumes it, and a refusal is final. |
+| S33 | the interface listens on the laptop only | LLM10 | `agentic/auditor/ui/app.py` | launch checklist | Gradio is bound to 127.0.0.1 and never shared. |
 
 Known limit: keyword stuffing (attack B2) can push the real passage out of BM25's top 3; no safeguard stops it yet. Possible fix: remove near-duplicate passages and flag a passage scoring far above the others.

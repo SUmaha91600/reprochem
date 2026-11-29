@@ -43,3 +43,11 @@ def test_private_documents_keep_only_local_models():
 def test_lessons_file_has_the_seed_sections():
     block = lessons().prompt_block()
     assert "def2" in block and "To review" not in block
+
+
+def test_mcp_server_gets_no_secret(monkeypatch):
+    from agentic.auditor.mcp_session import server_env
+    monkeypatch.setenv("SOME_API_KEY", "x")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "y")
+    env = server_env()
+    assert "SOME_API_KEY" not in env and "LANGFUSE_SECRET_KEY" not in env and "PATH" in env

@@ -269,10 +269,10 @@
       "owasp": "LLM02",
       "attack": "API keys left in code, logs or reports",
       "outcome": "blocked",
-      "evidence": "154 files scanned, 0 keys; .env ignored by git",
+      "evidence": "295 files scanned, 0 keys; .env ignored by git",
       "legacy_id": "",
       "payload": "a Groq, Hugging Face, Anthropic, OpenAI or AWS key left in any file",
-      "seen": "154 files read, 0 key found; .env ignored by git: True",
+      "seen": "295 files read, 0 key found; .env ignored by git: True",
       "details": []
     },
     {
@@ -295,7 +295,7 @@
     "examples": [
       "2006.04742#14"
     ],
-    "ms_per_passage": 0.522,
+    "ms_per_passage": 0.338,
     "passages_cut_by_size_cap": 0,
     "report_values_over_60_chars": 0,
     "report_values": 364
