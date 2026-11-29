@@ -48,3 +48,7 @@ LangGraph `StateGraph` with three nodes: `agent` (model with tools), `tools` (MC
 The only specialist is already a tool: the distilled extraction model runs inside `extract_method_card`. It is a model with one job, called by the agent, not an agent that decides.
 
 **When we would change:** if ReproChem gets the request 4 tools (conformer search, energy comparison), a separate "calculation" agent could run long jobs in parallel, while the main agent reads and checks the papers. That split is based on a real need (long parallel jobs), not on the number of steps.
+
+## 6. The extension: ReproChem Auditor
+
+The Auditor (audit of a report's protocol, with metal rules, corpus search and an approved PySCF check) has its own sheet: [`agentic/auditor/AGENT_SHEET.md`](../auditor/AGENT_SHEET.md). It reuses the MCP server, the memory classes of S4 and the LangGraph pattern of S5, and it is also one agent.
