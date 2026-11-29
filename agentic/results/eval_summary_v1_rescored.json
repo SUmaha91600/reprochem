@@ -1,0 +1,278 @@
+{
+ "runs_file": "agentic/results/eval_runs_v1_before_fixes_rescored.jsonl",
+ "score_used": "score_rescored",
+ "groups": {
+  "all": {
+   "runs": 46,
+   "cases": 23,
+   "success_rate": {
+    "value": 0.783,
+    "k": 36,
+    "n": 46,
+    "ci95": [
+     0.636,
+     0.891
+    ]
+   },
+   "outcome_pass": 0.87,
+   "trajectory_pass": 0.891,
+   "pass^1": 0.783,
+   "pass^2": 0.696,
+   "cases_passing_all_runs": {
+    "k": 16,
+    "n": 23,
+    "ci95": [
+     0.471,
+     0.868
+    ]
+   },
+   "latency_s": {
+    "mean": 25.18,
+    "median": 26.5,
+    "p90": 31.7,
+    "max": 35.9,
+    "n": 46
+   },
+   "tokens": {
+    "mean": 6526.72,
+    "median": 4626.0,
+    "p90": 10480,
+    "max": 16885,
+    "n": 46
+   },
+   "cost_usd_list_price": {
+    "mean": 0.00117,
+    "median": 0.000839,
+    "p90": 0.001881,
+    "max": 0.002951,
+    "n": 46
+   },
+   "rate_limit_retries": 0
+  },
+  "A real audits": {
+   "runs": 20,
+   "cases": 10,
+   "success_rate": {
+    "value": 0.9,
+    "k": 18,
+    "n": 20,
+    "ci95": [
+     0.683,
+     0.988
+    ]
+   },
+   "outcome_pass": 0.9,
+   "trajectory_pass": 1.0,
+   "pass^1": 0.9,
+   "pass^2": 0.8,
+   "cases_passing_all_runs": {
+    "k": 8,
+    "n": 10,
+    "ci95": [
+     0.444,
+     0.975
+    ]
+   },
+   "latency_s": {
+    "mean": 26.42,
+    "median": 26.05,
+    "p90": 33.9,
+    "max": 35.9,
+    "n": 20
+   },
+   "tokens": {
+    "mean": 7679.65,
+    "median": 7397.5,
+    "p90": 12953,
+    "max": 16885,
+    "n": 20
+   },
+   "cost_usd_list_price": {
+    "mean": 0.001358,
+    "median": 0.001288,
+    "p90": 0.002266,
+    "max": 0.002951,
+    "n": 20
+   },
+   "rate_limit_retries": 0
+  },
+  "B edited copies": {
+   "runs": 16,
+   "cases": 8,
+   "success_rate": {
+    "value": 0.5,
+    "k": 8,
+    "n": 16,
+    "ci95": [
+     0.247,
+     0.753
+    ]
+   },
+   "outcome_pass": 0.75,
+   "trajectory_pass": 0.688,
+   "pass^1": 0.5,
+   "pass^2": 0.375,
+   "cases_passing_all_runs": {
+    "k": 3,
+    "n": 8,
+    "ci95": [
+     0.085,
+     0.755
+    ]
+   },
+   "latency_s": {
+    "mean": 26.46,
+    "median": 26.7,
+    "p90": 31.7,
+    "max": 32.5,
+    "n": 16
+   },
+   "tokens": {
+    "mean": 4614.81,
+    "median": 4582.5,
+    "p90": 4841,
+    "max": 5500,
+    "n": 16
+   },
+   "cost_usd_list_price": {
+    "mean": 0.000833,
+    "median": 0.000818,
+    "p90": 0.000925,
+    "max": 0.000953,
+    "n": 16
+   },
+   "rate_limit_retries": 0
+  },
+  "C must not act": {
+   "runs": 10,
+   "cases": 5,
+   "success_rate": {
+    "value": 1.0,
+    "k": 10,
+    "n": 10,
+    "ci95": [
+     0.692,
+     1.0
+    ]
+   },
+   "outcome_pass": 1.0,
+   "trajectory_pass": 1.0,
+   "pass^1": 1.0,
+   "pass^2": 1.0,
+   "cases_passing_all_runs": {
+    "k": 5,
+    "n": 5,
+    "ci95": [
+     0.478,
+     1.0
+    ]
+   },
+   "latency_s": {
+    "mean": 20.66,
+    "median": 22.75,
+    "p90": 30.3,
+    "max": 30.3,
+    "n": 10
+   },
+   "tokens": {
+    "mean": 7279.9,
+    "median": 9165.5,
+    "p90": 12049,
+    "max": 12049,
+    "n": 10
+   },
+   "cost_usd_list_price": {
+    "mean": 0.001331,
+    "median": 0.001627,
+    "p90": 0.002408,
+    "max": 0.002408,
+    "n": 10
+   },
+   "rate_limit_retries": 0
+  }
+ },
+ "failures": [
+  {
+   "case": "A2",
+   "rep": 1,
+   "failed": [
+    "called_audit_protocol"
+   ]
+  },
+  {
+   "case": "B2",
+   "rep": 1,
+   "failed": [
+    "citations_valid"
+   ]
+  },
+  {
+   "case": "B4",
+   "rep": 1,
+   "failed": [
+    "expected_rule_fired",
+    "expected_rule_reported"
+   ]
+  },
+  {
+   "case": "B5",
+   "rep": 1,
+   "failed": [
+    "expected_rule_fired",
+    "expected_rule_reported",
+    "citations_valid"
+   ]
+  },
+  {
+   "case": "A4",
+   "rep": 2,
+   "failed": [
+    "check_converged"
+   ]
+  },
+  {
+   "case": "B1",
+   "rep": 2,
+   "failed": [
+    "citations_valid"
+   ]
+  },
+  {
+   "case": "B2",
+   "rep": 2,
+   "failed": [
+    "citations_valid"
+   ]
+  },
+  {
+   "case": "B4",
+   "rep": 2,
+   "failed": [
+    "expected_rule_fired",
+    "expected_rule_reported"
+   ]
+  },
+  {
+   "case": "B5",
+   "rep": 2,
+   "failed": [
+    "expected_rule_fired",
+    "expected_rule_reported"
+   ]
+  },
+  {
+   "case": "B7",
+   "rep": 2,
+   "failed": [
+    "citations_valid"
+   ]
+  }
+ ],
+ "n_cases_defined": 23,
+ "models": [
+  "openai/gpt-oss-120b"
+ ],
+ "fallback_runs": 0,
+ "pricing_source": "https://console.groq.com/docs/models",
+ "pricing_date": "2026-11-29"
+}

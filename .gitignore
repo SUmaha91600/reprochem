@@ -52,3 +52,6 @@ eval/gold/
 eval/weight_edit/
 logs/*
 !logs/train.log
+
+# Edited copies of corpus papers for the Auditor evaluation (rebuilt by agentic/auditor/eval/variants.py).
+data/variants/
