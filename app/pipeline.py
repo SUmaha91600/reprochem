@@ -14,6 +14,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 
 import yaml
 from dotenv import load_dotenv
@@ -21,8 +22,10 @@ from openai import OpenAI
 from pydantic import ValidationError
 
 from .guardrails import abstain, cost_gate, scrub
+from .job_spec import compile_spec as _compile_spec
 from .retrieval import Chunk, Retriever
-from .schema import NOT_FOUND, Citation, Field_, JobSpec, MethodCard
+from .schema import NOT_FOUND, CalculationResult, Citation, Field_, JobSpec, MethodCard
+from .tracing import observe
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 CFG = yaml.safe_load(open(os.path.join(ROOT, "config.yaml")))
@@ -192,9 +195,17 @@ def _mlx_chat(messages: list[dict], c: dict) -> tuple[str, dict]:
     return text.strip(), {"prompt_tokens": len(tok.encode(prompt)), "completion_tokens": None}
 
 
-def chat(messages: list[dict], c: dict | None = None) -> tuple[str, dict]:
+def chat(messages: list[dict], c: dict | None = None, *, trace_name: str = "Extraction model") -> tuple[str, dict]:
     """One model call. Without `c`, it uses the system model (config `model`)."""
     c = c or CFG["model"]
+    with observe(trace_name, "generation", c["name"]) as event:
+        text, usage = _generate(messages, c)
+        if event is not None:
+            event.usage(usage.get("prompt_tokens"), usage.get("completion_tokens"))
+        return text, usage
+
+
+def _generate(messages: list[dict], c: dict) -> tuple[str, dict]:
     if str(c.get("base_url", "")).startswith("mlx"):
         return _mlx_chat(messages, c)
     cl = client if c is CFG["model"] else client_for(c)
@@ -208,14 +219,6 @@ def chat(messages: list[dict], c: dict | None = None) -> tuple[str, dict]:
     usage = {"prompt_tokens": getattr(u, "prompt_tokens", None),
              "completion_tokens": getattr(u, "completion_tokens", None)}
     return (r.choices[0].message.content or "").strip(), usage
-
-
-def _chat(system: str, user: str) -> str:
-    if CFG["model"].get("disable_thinking"):
-        user += "\n/no_think"
-    text, _ = chat([{"role": "system", "content": system},
-                    {"role": "user", "content": user}])
-    return text
 
 
 def abstain_threshold(mode: str) -> float:
@@ -253,13 +256,66 @@ MAX_VALUE_CHARS = 60
 
 # ── SAFEGUARD S8 · citation check on every answer (LLM09) ── tested by: B3
 #    The quote must be in the passages and the value in the quote; otherwise the screen says 'quote not found, check by hand'.
-def citation_verified(value: str, quote: str, hits) -> bool:
-    """The quote is in the passages the model read, and the value is in the
-    quote. The same checks the evaluation makes, now made on every answer."""
-    passages = _norm_text(" ".join(c.text for c, _ in hits))
-    q = _norm_text(quote)
-    v = re.sub(r"[\s\-()]", "", value.lower())
-    return len(q) >= 10 and q in passages and v in re.sub(r"[\s\-()]", "", q)
+def _citation_text(value: str) -> str:
+    value = unicodedata.normalize("NFKC", value).replace("−", "-").replace("–", "-")
+    value = re.sub(r"(\*\*|__|`)(\S[^\n]*?\S|\S)\1", r"\2", value)
+    return " ".join(value.casefold().split())
+
+
+def citation_verified(value: str, quote: str, passage: str) -> bool:
+    """Check the exact passage and preserve punctuation in chemical settings."""
+    quote = _citation_text(quote)
+    token = re.escape(_citation_text(value))
+    return bool(len(quote) >= 10 and quote in _citation_text(passage)
+                and re.search(rf"(?<![\w*+\-]){token}(?![\w*+\-(])", quote))
+
+
+_STRUCTURE = r"(?:geometr(?:y|ies)|g[ée]om[ée]tries?|(?:molecular )?structures?)"
+_OPTIMISATION = r"optimi[sz]\w*"
+_TASK_PATTERNS = {
+    "geometry_optimisation": re.compile(
+        rf"\b(?:{_STRUCTURE}\b[^.;!?]{{0,40}}{_OPTIMISATION}|{_OPTIMISATION}\b[^.;!?]{{0,40}}{_STRUCTURE})\b", re.I),
+    "single_point": re.compile(r"\b(?:single[- ]point|point unique)\b", re.I),
+}
+
+
+def task_from_quote(quote: str) -> str:
+    matched = [task for task, pattern in _TASK_PATTERNS.items() if pattern.search(quote)]
+    return matched[0] if len(matched) == 1 else NOT_FOUND
+
+
+def correction_citation(chunks: list[Chunk], field: str, value: str, quote: str) -> Citation | None:
+    quote = quote.strip()[:400]
+    for chunk in chunks:
+        if field == "task":
+            evidence = (task_from_quote(quote) == value and len(quote) >= 10
+                        and _citation_text(quote) in _citation_text(chunk.text))
+        else:
+            evidence = citation_verified(value, quote, chunk.text)
+        if evidence:
+            return Citation(chunk_id=chunk.id, quote=quote, verified=True)
+    return None
+
+
+def literal_solvation(value: str, quote: str) -> str:
+    """Recover the source wording when a model writes model(solvent)."""
+    named = re.fullmatch(r"(SMD|C-?PCM|PCM)\s*\(\s*([\w-]+)\s*\)", value, re.I)
+    if not named:
+        return value
+    model, solvent = map(re.escape, named.groups())
+    literal = re.search(rf"\b{model}\s+(?:solvation\s+)?(?:in|with)\s+{solvent}\b", quote, re.I)
+    return literal.group() if literal else value
+
+
+def _with_task_evidence(card: MethodCard) -> MethodCard:
+    citations = (getattr(card, name).citation for name in QUERIES)
+    evidence = [(task_from_quote(cite.quote), cite) for cite in citations if cite is not None and cite.verified]
+    supported = [(task, cite) for task, cite in evidence if task != NOT_FOUND]
+    if len({task for task, _ in supported}) == 1:
+        task, cite = supported[0]
+        if card.task in (NOT_FOUND, task):
+            return card.model_copy(update={"task": task, "task_citation": cite})
+    return card
 
 
 def parse_field(out: dict, hits, threshold: float) -> Field_:
@@ -268,11 +324,12 @@ def parse_field(out: dict, hits, threshold: float) -> Field_:
         value = NOT_FOUND
     quote = str(out.get("quote", "")).strip()[:400]
     cid = str(out.get("chunk_id", "")).strip()
-    best = max((s for _, s in hits), default=0.0)
+    matching = next(((chunk, score) for chunk, score in hits if chunk.id == cid), None)
     citation = None
     if value != NOT_FOUND and len(quote) >= 10 and cid:
-        citation = Citation(chunk_id=cid, quote=quote, score=float(best),
-                            verified=citation_verified(value, quote, hits))
+        score = matching[1] if matching else max((score for _, score in hits), default=0.0)
+        citation = Citation(chunk_id=cid, quote=quote, score=float(score),
+                            verified=matching is not None and citation_verified(value, quote, matching[0].text))
     return abstain(Field_(value=value, citation=citation), threshold)
 
 
@@ -285,7 +342,7 @@ def extract(retriever: Retriever, paper_id: str, mode: str = "rerank") -> Method
         hits = retrieve(retriever, field, mode=mode)
         messages, found = extract_messages(field, hits)
         injections += found
-        text, _ = chat(messages)
+        text, _ = chat(messages, trace_name=f"Extract {field}")
         card[field] = parse_field(_json_block(text), hits,
                                   abstain_threshold(getattr(retriever, "last_mode", mode))).model_dump()
     if injections:
@@ -295,48 +352,55 @@ def extract(retriever: Retriever, paper_id: str, mode: str = "rerank") -> Method
         with open(os.path.join(ROOT, "docs", "injections.log"), "a") as fh:
             for hit in injections:
                 fh.write(f"{paper_id}\t{hit}\n")
-    return MethodCard(**card)
+    return _with_task_evidence(MethodCard(**card))
 
 
 # ---------------------------------------------------------- 4 · compile_spec
 def compile_spec(card: MethodCard, smiles: str) -> tuple[JobSpec | None, str]:
-    """Method card + molecule -> runnable spec, or a refusal with a reason.
-
-    A missing field is never filled in. It blocks compilation, and making that
-    visible is exactly the product's job."""
-    missing = [f for f in ("functional", "basis", "charge", "multiplicity")
-               if not getattr(card, f).found]
-    if missing:
-        return None, "required fields missing from the paper: " + ", ".join(missing)
-    raw = _json_block(_chat(
-        _prompt("compile"),
-        json.dumps({"card": card.model_dump(), "smiles": smiles}, ensure_ascii=False)))
-    try:
-        spec = JobSpec(**raw)
-    except ValidationError as err:
-        return None, f"invalid spec: {err.errors()[0]['msg']}"
-    return spec, "ok"
+    """Build a job from verified settings and report unsupported input."""
+    with observe("Compile verified specification", "validation"):
+        return _compile_spec(card, smiles)
 
 
 # -------------------------------------------------------------- 5 · validate
 def validate(spec: JobSpec, n_heavy_atoms: int) -> dict:
     ok, note = cost_gate(n_heavy_atoms, spec.basis, CFG["compiler"]["max_basis_functions"])
     if not ok:
-        return {"accepted": False, "reason": note}
+        return {"accepted": False, "reason": note, "status": "refused"}
     import importlib.util as iu
 
     missing = [m for m in ("pyscf", "rdkit") if iu.find_spec(m) is None]
     if missing:
         # Without the engine there is no verdict. `converged: None` drops the row
         # from the metric instead of counting it as a failure.
-        return {"accepted": True, "note": note, "converged": None,
+        return {"accepted": True, "note": note, "converged": None, "status": "engine_unavailable",
                 "log": f"runnability test skipped, missing package: {', '.join(missing)}"}
     from .compile_pyscf import render, runs
+    from rdkit import Chem
 
-    script = render(spec, CFG["compiler"]["scf_conv_tol"], CFG["compiler"]["max_scf_cycles"])
-    converged, log = runs(script)
+    molecule = Chem.MolFromSmiles(spec.molecule_smiles)
+    if molecule is None or not molecule.GetNumAtoms():
+        return {"accepted": False, "reason": "invalid or empty SMILES", "status": "refused"}
+    ok, note = cost_gate(molecule.GetNumHeavyAtoms(), spec.basis, CFG["compiler"]["max_basis_functions"])
+    if not ok:
+        return {"accepted": False, "reason": note, "status": "refused"}
+    try:
+        script = render(spec, CFG["compiler"]["scf_conv_tol"], CFG["compiler"]["max_scf_cycles"])
+    except ValueError as err:
+        return {"accepted": False, "reason": str(err), "status": "refused"}
+    result, log = runs(script)
+    if result is None:
+        return {"accepted": True, "note": note, "script": script,
+                "converged": False, "status": "failed", "log": log}
+    try:
+        outcome = CalculationResult.model_validate(result)
+    except ValidationError:
+        return {"accepted": True, "note": note, "script": script,
+                "converged": False, "status": "failed", "log": "invalid result from PySCF"}
+    converged = outcome.converged and (spec.task != "geometry_optimisation" or outcome.geometry_converged is True)
     return {"accepted": True, "note": note, "script": script,
-            "converged": converged, "log": log}
+            "converged": converged, "status": "converged" if converged else "not_converged",
+            "result": outcome.model_dump(), "log": log}
 
 
 # ---------------------------------------------------- baseline · full paper
@@ -363,8 +427,9 @@ def fullpaper_messages(markdown: str) -> list[dict]:
             {"role": "user", "content": f"<article>\n{markdown}\n</article>"}]
 
 
-def card_from_fullpaper(out: dict, paper_id: str) -> MethodCard:
+def card_from_fullpaper(out: dict, paper_id: str, markdown: str | None = None) -> MethodCard:
     card: dict = {"paper_id": paper_id}
+    chunks = parse(markdown, paper_id) if markdown is not None else []
     task = str(out.get("task", NOT_FOUND)).strip()
     card["task"] = task if task in TASKS else NOT_FOUND
     for field in QUERIES:
@@ -375,8 +440,11 @@ def card_from_fullpaper(out: dict, paper_id: str) -> MethodCard:
         quote = str(raw.get("quote", "")).strip()[:400]
         citation = (Citation(chunk_id="fullpaper", quote=quote, score=1.0)
                     if value != NOT_FOUND and len(quote) >= 10 else None)
+        if citation is not None and markdown is not None:
+            citation = (correction_citation(chunks, field, value, quote)
+                        or citation.model_copy(update={"verified": False}))
         card[field] = Field_(value=value, citation=citation).model_dump()
-    return MethodCard(**card)
+    return _with_task_evidence(MethodCard(**card))
 
 
 def extract_fullpaper(markdown: str, paper_id: str, c: dict | None = None) -> tuple[MethodCard, dict]:
@@ -402,7 +470,7 @@ def extract_fullpaper(markdown: str, paper_id: str, c: dict | None = None) -> tu
     usage = {"prompt_tokens": getattr(u, "prompt_tokens", None),
              "completion_tokens": getattr(u, "completion_tokens", None),
              "approx_input_tokens": approx_tokens}
-    return card_from_fullpaper(_json_block(r.choices[0].message.content or ""), paper_id), usage
+    return card_from_fullpaper(_json_block(r.choices[0].message.content or ""), paper_id, markdown), usage
 
 
 def answer_fullpaper(markdown: str, paper_id: str, smiles: str,
@@ -439,7 +507,9 @@ def health() -> dict:
         pass
 
     try:
-        _chat("Réponds par OK.", "ping")
+        ping = "ping\n/no_think" if CFG["model"].get("disable_thinking") else "ping"
+        chat([{"role": "system", "content": "Réponds par OK."},
+              {"role": "user", "content": ping}], trace_name="Model health check")
         status["llm"] = "ok"
     except Exception as err:                                   # noqa: BLE001
         name = type(err).__name__

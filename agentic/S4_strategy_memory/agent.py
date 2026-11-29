@@ -49,25 +49,26 @@ def apply(card: dict, fixes: list[dict], markdown: str, journal: Journal,
           locked: set[str] = frozenset()) -> list[str]:
     """Applies the corrections whose quote is really in the paper."""
     changed = []
+    chunks = P.parse(markdown, card["paper_id"])
     for f in fixes:
         name, value, quote = f["field"], str(f["value"])[:60], str(f.get("quote", ""))
         if name in locked:                      # given by the user: the paper's molecule is not theirs
             continue
-        if not P.quote_in_paper(quote, markdown):
-            journal.add("review", False, f"correction of {name} to {value!r} refused: quote not in the paper",
-                        quote=quote[:300])
+        if name not in card or (name != "task" and name not in P.QUERIES):
             continue
-        if name != "task" and norm(value) not in norm(quote):
-            journal.add("review", False, f"correction of {name} to {value!r} refused: value not in the quote")
+        citation = P.correction_citation(chunks, name, value, quote)
+        if citation is None:
+            journal.add("review", False, f"correction of {name} to {value!r} refused: no supporting passage")
             continue
         old = card[name] if name == "task" else card[name]["value"]
-        if norm(old) == norm(value):
+        old_citation = card.get("task_citation") if name == "task" else card[name].get("citation")
+        if old == value and old_citation and old_citation.get("verified"):
             continue
         if name == "task":
             card["task"] = value
+            card["task_citation"] = citation.model_dump()
         else:
-            card[name] = {"value": value, "citation": {"chunk_id": "agent", "quote": quote[:400],
-                                                        "score": 0.0, "verified": True}}
+            card[name] = {"value": value, "citation": citation.model_dump()}
         journal.add("review", True, f"{name}: {old!r} -> {value!r} ({f.get('reason', '')[:120]})",
                     field=name, old=old, new=value)
         changed.append(name)
@@ -78,18 +79,20 @@ def ask_user(card: dict, journal: Journal, args) -> bool:
     """Charge and multiplicity of the user's molecule. Returns False if still missing."""
     for name in ("charge", "multiplicity"):
         given = getattr(args, name)
-        if given is None and card[name]["value"] == "NOT_FOUND" and not args.yes and sys.stdin.isatty():
-            given = input(f"The paper does not give the {name} of your molecule. Value? ").strip() or None
+        if given is None and card[name].get("source") != "user" and not args.yes and sys.stdin.isatty():
+            given = input(f"Enter the {name} of your molecule. Value? ").strip() or None
         if given is not None:
-            card[name] = {"value": str(given), "citation": None}
+            card[name] = {"value": str(given), "citation": None, "source": "user"}
             journal.add("user", True, f"{name} = {given} (given by the user)")
-    return all(card[f]["value"] != "NOT_FOUND" for f in REQUIRED)
+    return (all(card[f]["value"] != "NOT_FOUND" for f in REQUIRED)
+            and all(card[f].get("source") == "user" for f in ("charge", "multiplicity")))
 
 
 def approved(card: dict, args) -> bool:
     if args.yes:
         return True
-    shown = {k: (v["value"] if isinstance(v, dict) else v) for k, v in card.items() if k != "paper_id"}
+    shown = {name: card[name]["value"] for name in P.QUERIES}
+    shown["task"] = card["task"]
     print(json.dumps(shown, indent=1, ensure_ascii=False))
     return input("Run PySCF with this card? [y/N] ").strip().lower() == "y"
 
@@ -131,12 +134,13 @@ async def loop(mcp, markdown, paper_id, args, journal, lessons, max_attempts):
     ext = (await mcp.call_tool("extract_method_card", {"markdown": markdown, "paper_id": paper_id,
                                                         "mode": args.mode})).structured_content
     card = ext["card"]
-    journal.first = {k: (v["value"] if isinstance(v, dict) else v) for k, v in card.items()}
+    journal.first = {name: card[name]["value"] for name in P.QUERIES}
+    journal.first["task"] = card["task"]
     journal.add("extract", True, f"{len(chunks)} passages, missing: {', '.join(ext['missing']) or 'none'}")
     for attempt in range(1, max_attempts + 1):
         passages = R.method_passages(chunks, card)
         rev = R.review(card, passages, journal.render(), lessons.prompt_block())
-        locked = {n for n in ("charge", "multiplicity") if getattr(args, n) is not None}
+        locked = {"charge", "multiplicity"}
         apply(card, rev["corrections"], markdown, journal, locked)
         if not ask_user(card, journal, args):
             status = "needs_user"
@@ -153,6 +157,10 @@ async def loop(mcp, markdown, paper_id, args, journal, lessons, max_attempts):
             "card": card, "molecule_smiles": args.smiles,
             "n_heavy_atoms": args.heavy_atoms})).structured_content
         error = compile_failed(out)
+        if (out.get("validation") or {}).get("status") == "engine_unavailable":
+            status = "engine_unavailable"
+            journal.add("stop", False, out["validation"]["log"])
+            break
         journal.add("compile", error is None, error or (out.get("validation") or {}).get("note", "ok"),
                     card_key=key, attempt=attempt)
         if error is None:

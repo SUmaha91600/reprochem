@@ -5,17 +5,29 @@ convergence on a reduced version of the system?
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
 import textwrap
+from pathlib import Path
 
+from .job_spec import DIELECTRIC
 from .schema import JobSpec
 
 TEMPLATE = '''\
-# Généré par ReproChem. Ne pas éditer à la main.
+import json
+import math
 from pyscf import gto, dft
 {opt_import}
+
+def mean_field(mol):
+    mf = dft.RKS(mol) if mol.spin == 0 else dft.UKS(mol)
+    mf.xc = {xc!r}
+{settings}
+    mf.conv_tol = {conv_tol}
+    mf.max_cycle = {max_cycle}
+    return mf
 
 mol = gto.M(
     atom={atom!r},
@@ -24,16 +36,16 @@ mol = gto.M(
     spin={spin},
     verbose=0,
 )
-mf = dft.RKS(mol) if mol.spin == 0 else dft.UKS(mol)
-mf.xc = {xc!r}
-{dispersion}
-{solvent}
-mf.conv_tol = {conv_tol}
-mf.max_cycle = {max_cycle}
-energy = mf.kernel()
+geom_converged = None
 {optimise}
-print("CONVERGED", mf.converged)
-print("ENERGY", energy)
+mf = mean_field(mol)
+energy = float(mf.kernel())
+print("REPROCHEM_RESULT", json.dumps({{
+    "scf_converged": bool(mf.converged),
+    "geometry_converged": geom_converged,
+    "geometry_angstrom": mol.atom_coords(unit="Angstrom").tolist(),
+    "energy_hartree": energy if math.isfinite(energy) else None,
+}}))
 '''
 
 
@@ -42,8 +54,12 @@ def smiles_to_xyz(smiles: str) -> str:
     from rdkit import Chem
     from rdkit.Chem import AllChem
 
-    mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
-    AllChem.EmbedMolecule(mol, randomSeed=0xC0FFEE)
+    parsed = Chem.MolFromSmiles(smiles)
+    if parsed is None or not parsed.GetNumAtoms():
+        raise ValueError("invalid or empty SMILES")
+    mol = Chem.AddHs(parsed)
+    if AllChem.EmbedMolecule(mol, randomSeed=0xC0FFEE) < 0:
+        raise ValueError("could not generate a starting geometry")
     AllChem.MMFFOptimizeMolecule(mol)
     conf = mol.GetConformer()
     lines = []
@@ -56,27 +72,27 @@ def smiles_to_xyz(smiles: str) -> str:
 # ── SAFEGUARD S11 · values enter the script as quoted strings (LLM05) ── tested by: C1
 #    Every value is inserted with repr(): code inside a value stays an inert string (checked with ast in security_eval.py).
 def render(spec: JobSpec, conv_tol: float = 1e-8, max_cycle: int = 60) -> str:
-    disp = f'mf.disp = {spec.dispersion.lower()!r}' if spec.dispersion else ""
-    solv = ""
+    settings = []
+    if spec.dispersion:
+        settings.append(f"mf.disp = {spec.dispersion.lower()!r}")
     if spec.solvent:
-        solv = textwrap.dedent(f"""\
-            from pyscf import solvent as _solvent
-            mf = mf.PCM()
-            mf.with_solvent.method = 'C-PCM'
-            mf.with_solvent.eps = {_EPS.get(spec.solvent.lower(), 78.4)}""")
+        dielectric = DIELECTRIC.get(spec.solvent.lower())
+        if dielectric is None:
+            raise ValueError(f"unsupported solvent: {spec.solvent}")
+        settings.extend(("mf = mf.PCM()", "mf.with_solvent.method = 'C-PCM'",
+                         f"mf.with_solvent.eps = {dielectric}"))
     optimise = ""
     opt_import = ""
     if spec.task == "geometry_optimisation":
-        opt_import = "from pyscf.geomopt.geometric_solver import optimize"
-        optimise = "mol_eq = optimize(mf, maxsteps=50)"
+        opt_import = "from pyscf.geomopt.geometric_solver import kernel as optimize_geometry"
+        optimise = "geom_converged, mol = optimize_geometry(mean_field(mol), maxsteps=50)"
     return TEMPLATE.format(
         atom=smiles_to_xyz(spec.molecule_smiles),
         basis=spec.basis,
         charge=spec.charge,
         spin=spec.multiplicity - 1,
         xc=spec.functional,
-        dispersion=disp,
-        solvent=solv,
+        settings=textwrap.indent("\n".join(settings), "    "),
         conv_tol=conv_tol,
         max_cycle=max_cycle,
         optimise=optimise,
@@ -84,19 +100,22 @@ def render(spec: JobSpec, conv_tol: float = 1e-8, max_cycle: int = 60) -> str:
     )
 
 
-_EPS = {"water": 78.4, "eau": 78.4, "acetonitrile": 35.7, "toluene": 2.38,
-        "dmso": 46.7, "methanol": 32.6, "chloroform": 4.71}
-
-
-def runs(script: str, timeout: int = 300) -> tuple[bool, str]:
-    """Runnability: does the script run and converge?"""
-    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as fh:
-        fh.write(script)
-        path = fh.name
-    try:
-        proc = subprocess.run([sys.executable, "-I", path], capture_output=True,
-                              text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return False, "timeout"
-    ok = proc.returncode == 0 and "CONVERGED True" in proc.stdout
-    return ok, (proc.stdout + proc.stderr)[-800:]
+def runs(script: str, timeout: int = 300) -> tuple[dict | None, str]:
+    """Read the structured engine result and clean up temporary files."""
+    with tempfile.TemporaryDirectory(prefix="reprochem-") as directory:
+        path = Path(directory) / "job.py"
+        path.write_text(script, encoding="utf-8")
+        try:
+            proc = subprocess.run([sys.executable, "-I", str(path)], capture_output=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout, cwd=directory)
+        except subprocess.TimeoutExpired:
+            return None, "timeout"
+    log = (proc.stdout + proc.stderr)[-800:]
+    if proc.returncode == 0:
+        for line in reversed(proc.stdout.splitlines()):
+            if line.startswith("REPROCHEM_RESULT "):
+                try:
+                    return json.loads(line.removeprefix("REPROCHEM_RESULT ")), log
+                except json.JSONDecodeError:
+                    return None, "invalid JSON result from PySCF"
+    return None, log

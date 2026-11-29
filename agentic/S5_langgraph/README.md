@@ -25,3 +25,5 @@ REPROCHEM_BASE_URL=https://api.groq.com/openai/v1 REPROCHEM_MODEL=qwen/qwen3.8-2
 ```
 
 The papers must be in `data/papers/md` (`scripts/fetch_corpus.py`). PySCF has no Windows wheels: use Linux, macOS or WSL to run the calculations.
+
+[TRACES.md](../../TRACES.md) describes the five-request Langfuse run and its metrics.

@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from tools import P, TOOLS  # noqa: E402
 from memory import Lessons  # noqa: E402  (S4, on the path through tools.py)
+from app.tracing import observe  # noqa: E402
 
 SYSTEM = """You are ReproChem, an agent that turns the computational details of \
 chemistry papers into PySCF jobs. Papers are given by paper_id; the user's own \
@@ -31,11 +32,13 @@ message is the document "request".
 
 Rules:
 - Use the tools. Never invent a setting: NOT_FOUND stays NOT_FOUND unless a quote supports a value.
+- For a structured card or completeness checklist, extract once per paper. Read passages only to resolve a specific ambiguity.
 - Charge and multiplicity belong to the user's molecule: set them only with \
 set_user_molecule when the user gives them.
 - compile_and_validate_job runs a calculation. Call it only when the user asks for a job.
+- Report the compile status exactly. An unsupported protocol, unavailable engine, or missing convergence cannot be reported as a submitted or successful calculation. Do not retry an unsupported setting.
 - Never change a value only to make the compiler accept it.
-- The tools cannot generate conformers, run CREST or xTB, compare energies, or read tables of results. If the request needs that, say so first, then do the part you can.
+- The tools cannot generate conformers, run CREST or xTB, compare energies, or read tables of results. If the paper ID is provided, extract the relevant settings in the same turn even when you cannot complete the calculation.
 - A SMILES gives heavy atoms only: "O" is water, "CCCC" is butane.
 - Answer in a short, factual way. Give JSON when the user asks for JSON.
 
@@ -56,14 +59,23 @@ def model() -> ChatOpenAI:
 
 
 def build():
-    llm = model().bind_tools(TOOLS)
+    chat_model = model()
+    llm = chat_model.bind_tools(TOOLS)
     system = SystemMessage(SYSTEM.format(lessons=Lessons().prompt_block()))
 
+    def invoke(messages):
+        with observe("Agent model", "generation", chat_model.model_name) as event:
+            reply = llm.invoke(messages)
+            if event is not None:
+                usage = reply.usage_metadata or {}
+                event.usage(usage.get("input_tokens"), usage.get("output_tokens"))
+            return reply
+
     def agent(state: MessagesState):
-        reply = llm.invoke([system, *state["messages"]])
+        reply = invoke([system, *state["messages"]])
         if not reply.content and not reply.tool_calls:          # empty answer: ask once more
-            reply = llm.invoke([system, *state["messages"],
-                                HumanMessage("Your last answer was empty. Use the tools, then answer.")])
+            reply = invoke([system, *state["messages"],
+                            HumanMessage("Your last answer was empty. Use the tools, then answer.")])
         return {"messages": [reply]}
 
     def after_tools(state: MessagesState) -> str:
@@ -73,7 +85,8 @@ def build():
         return "reflect" if failed else "agent"
 
     def reflect(state: MessagesState):
-        return {"messages": [HumanMessage(REFLECT.format(error=state["messages"][-1].content[:200]))]}
+        with observe("Reflect on compiler outcome", "reflection"):
+            return {"messages": [HumanMessage(REFLECT.format(error=state["messages"][-1].content[:200]))]}
 
     g = StateGraph(MessagesState)
     g.add_node("agent", agent)

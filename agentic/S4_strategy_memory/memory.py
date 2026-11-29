@@ -46,8 +46,7 @@ class Journal:
 
 
 def card_key(card: dict) -> str:
-    return json.dumps({k: (v["value"] if isinstance(v, dict) else v) for k, v in card.items()},
-                      sort_keys=True)
+    return json.dumps(card, sort_keys=True)
 
 
 # -------------------------------------------------------------- long-term

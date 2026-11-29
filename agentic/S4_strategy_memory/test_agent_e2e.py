@@ -45,12 +45,13 @@ def steps(result: dict, name: str) -> list[dict]:
 def test_paper_with_user_charge_gives_a_job_that_runs(tmp_path):
     result, _ = agent(tmp_path, PAPERS / "2202.02370.md", "--smiles", "O", "--heavy-atoms", "1",
                       "--charge", "0", "--multiplicity", "1", "--gold")
-    assert result["status"] == "done"
+    assert result["status"] in ("done", "engine_unavailable")
     assert result["card"]["functional"]["value"] == "B3LYP"
     spec, validation = result["result"]["spec"], result["result"]["validation"]
     assert spec["basis"] == "6-311++G**"
-    assert validation["converged"] in (True, None)     # None: PySCF not installed
-    assert steps(result, "compile")[-1]["ok"]
+    assert validation["converged"] is (True if result["status"] == "done" else None)
+    if result["status"] == "done":
+        assert steps(result, "compile")[-1]["ok"]
     assert len(steps(result, "compile")) <= 3
 
 

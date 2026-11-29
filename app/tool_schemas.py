@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .schema import JobSpec, MethodCard
+from .schema import CalculationResult, JobSpec, MethodCard
 
 
 class StrictModel(BaseModel):
@@ -54,6 +54,8 @@ class ValidationOutput(StrictModel):
     converged: bool | None = None
     script: str | None = None
     log: str | None = None
+    status: Literal["refused", "engine_unavailable", "failed", "not_converged", "converged"] | None = None
+    result: CalculationResult | None = None
 
 
 class CompileAndValidateOutput(StrictModel):

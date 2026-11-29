@@ -43,6 +43,7 @@ agents = [
     "langchain-openai>=1.7.4",
     "langgraph>=1.2.20",
 ]
+tracing = ["langfuse>=5,<6"]
 
 # Pas de [build-system] : uv traite le dépôt comme un projet « virtuel ». Il gère
 # l'environnement et les dépendances sans installer le code, qui reste importé

@@ -42,7 +42,6 @@ agent:
 
 prompts:
   extract: prompts/extract_v2.txt   # v2: geometry step, value copied verbatim
-  compile: prompts/compile_v2.txt   # v2: converts the paper's notation to canonical form
   baseline: prompts/baseline_v2.txt   # v1 kept for the record: no citation, no NOT_FOUND rule
 
 # Strong baseline: a strong model reads the ENTIRE paper, with no retrieval.

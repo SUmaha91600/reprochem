@@ -39,6 +39,7 @@ class Field_(BaseModel):
 
     value: str
     citation: Optional[Citation] = None
+    source: Literal["document", "user"] = "document"
 
     @property
     def found(self) -> bool:
@@ -50,6 +51,7 @@ class MethodCard(BaseModel):
 
     paper_id: str
     task: Literal["single_point", "geometry_optimisation", "frequency", NOT_FOUND]
+    task_citation: Citation | None = None
     functional: Field_
     basis: Field_
     dispersion: Field_
@@ -92,3 +94,15 @@ class JobSpec(BaseModel):
         if v.upper() not in {b.upper() for b in KNOWN_BASIS}:
             raise ValueError(f"basis set not supported in v1: {v}")
         return v
+
+
+class CalculationResult(BaseModel):
+    scf_converged: bool
+    geometry_converged: bool | None
+    geometry_angstrom: list[tuple[float, float, float]]
+    energy_hartree: float | None
+
+    @property
+    def converged(self) -> bool:
+        return (self.scf_converged and self.geometry_converged is not False
+                and self.energy_hartree is not None and bool(self.geometry_angstrom))
