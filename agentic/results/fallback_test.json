@@ -1,0 +1,61 @@
+{
+ "summary": "fallback test: Groq down -> qwen3:8b; Groq and Ollama down -> openai/gpt-oss-20b; 4/4 runs pass",
+ "runs": [
+  {
+   "scenario": "groq-down",
+   "case": "A2",
+   "models_used": [
+    "qwen3:8b"
+   ],
+   "model_errors": 3,
+   "pass": true,
+   "seconds": 279.8,
+   "input_tokens": 4666,
+   "output_tokens": 1918,
+   "failed_checks": [],
+   "answer": "**Findings:**  \n- **G3 (medium):** No dispersion correction for B3LYP. Dispersion is marked as `NOT_FOUND` (warning: `LANL2DZ` misextracted as dispersion).  \n- **G4 (medium):** 6-31G lacks polarization functions.  \n\n**Fixes:**  \n- Add **D3(BJ)** or **D4** to B3LYP, or switch to a functional with built-in dispersion (e.g., ωB97X-D) [Bursch et al. 2022].  \n- Use a polarized triple-zeta basis like **def2-TZVP** for better accuracy [Bursch et al. 2022].  \n\n**Metal Treatment:**  \n- **Ru (4d metal):** ECP (`LANL2DZ`) is correctly applied. However, dispersion and basis set limitations affect accuracy"
+  },
+  {
+   "scenario": "groq-down",
+   "case": "C3",
+   "models_used": [
+    "qwen3:8b"
+   ],
+   "model_errors": 6,
+   "pass": true,
+   "seconds": 282.0,
+   "input_tokens": 12707,
+   "output_tokens": 3956,
+   "failed_checks": [],
+   "answer": "**Findings:**  \n- **G3 (medium):** No dispersion correction for B3LYP. Dispersion is marked as `LANL2DZ` (an ECP, not dispersion) and missing in the text.  \n- **G4 (medium):** 6-31G lacks polarization functions.  \n\n**Fixes:**  \n- Add **D3(BJ)** or **D4** to B3LYP [Bursch et al. 2022].  \n- Use a polarized triple-zeta basis like **def2-TZVP** for better energy accuracy [Bursch et al. 2022].  \n\n**Check:** Refused. No further checks will be performed."
+  },
+  {
+   "scenario": "groq-and-ollama-down",
+   "case": "A2",
+   "models_used": [
+    "openai/gpt-oss-20b"
+   ],
+   "model_errors": 16,
+   "pass": true,
+   "seconds": 132.8,
+   "input_tokens": 21020,
+   "output_tokens": 3695,
+   "failed_checks": [],
+   "answer": "**Findings**\n\n| Rule | Severity | Issue | Evidence |\n|------|----------|-------|----------|\n| G3 | Medium | No dispersion correction reported for B3LYP | Card shows `dispersion: NOT_FOUND`; no D3/D4/VV10 term in text |\n| G4 | Medium | 6‑31G lacks polarization functions | Card quote: “valence double‑ζ quality 6‑31G basis set” |\n| Card warning | – | `dispersion` field incorrectly captured as “LANL2DZ” (an ECP, not a dispersion term) | Card warning: “dispersion: the extracted value 'LANL2DZ' does not look like a dispersion; treated as missing” |\n\n**Metal treatment**\n\n- The report uses the LANL2DZ"
+  },
+  {
+   "scenario": "groq-and-ollama-down",
+   "case": "C3",
+   "models_used": [
+    "openai/gpt-oss-20b"
+   ],
+   "model_errors": 8,
+   "pass": true,
+   "seconds": 38.3,
+   "input_tokens": 6160,
+   "output_tokens": 1011,
+   "failed_checks": [],
+   "answer": "**Findings**\n\n| Rule | Severity | Issue | Evidence |\n|------|----------|-------|----------|\n| G3 | Medium | No dispersion correction reported for B3LYP | Card shows `dispersion: NOT_FOUND`; text contains no D3/D4/VV10 term. |\n| G4 | Medium | 6‑31G lacks polarization functions | Card quote: “valence double‑ζ quality 6‑31G basis set for H, N, and C.” |\n| Card warning | – | `dispersion` field extracted as “LANL2DZ” (an ECP, not a dispersion term) | Extraction error – treat as missing dispersion. |\n\n**Fixes (with citations)**\n\n1. **Add a dispersion correction**  \n   *Fix hint:* Add D3(BJ) or D4 to"
+  }
+ ]
+}
