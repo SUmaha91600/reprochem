@@ -20,6 +20,7 @@ from agentic.auditor.graph import build
 from agentic.auditor.mcp_session import MCPSession
 from agentic.auditor.memory import Run
 from agentic.auditor.tools import make_tools
+from agentic.auditor import langfuse_tracing
 from agentic.auditor.tracing import LocalTrace
 
 Approver = Callable[[dict], bool]
@@ -45,12 +46,13 @@ def run_request(request: str, approver: Approver = ask_on_terminal, docs: dict[s
     run = Run(request=request, docs=dict(docs or {}), internal=set(internal or ()))
     mcp = MCPSession(allow_write=True)
     trace = LocalTrace()
-    callbacks = [trace]
+    callbacks = [trace] + [h for h in [langfuse_tracing.handler()] if h]
     approvals: list[dict] = []
     try:
         app = build(run, make_tools(run, mcp), models)
         cfg = {"configurable": {"thread_id": str(uuid.uuid4())}, "callbacks": callbacks,
-               "recursion_limit": 40, "tags": tags or ["auditor"]}
+               "recursion_limit": 40,
+               "metadata": {"langfuse_tags": tags or ["auditor"]}}
         out = app.invoke({"messages": [("user", request)]}, cfg)
         while out.get("__interrupt__"):
             payload = out["__interrupt__"][0].value
@@ -62,6 +64,7 @@ def run_request(request: str, approver: Approver = ask_on_terminal, docs: dict[s
         answer = f"ERROR: {type(err).__name__}: {str(err)[:300]}"
     finally:
         mcp.close()
+        langfuse_tracing.flush()
     summary = trace.summary()
     primary = models[0]["name"]
     fallback_used = any(m != primary for m in summary["models_used"])

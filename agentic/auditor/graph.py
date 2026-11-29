@@ -2,7 +2,8 @@
 
     START -> agent -> tools -> agent ... -> verify -> END
                  \\-> (budget used) -> agent answers without tools -> verify
-    verify: every [paper_id#n] in the answer must be a passage returned in this run;
+    verify: every [paper_id#n] in the answer must be a passage returned in this run, and
+            a tool the request asked for (check, corpus search) must have been called;
             otherwise one reflection round goes back to the agent.
 
 run_check stops the graph with interrupt() until a person answers (S5 pattern).
@@ -20,13 +21,34 @@ from . import policy, prompts
 from .llm import with_tools
 from .memory import Run, lessons
 
-CITATION = re.compile(r"\[(\d{4}\.\d{4,5}#\w+)\]")
+# Any passage id in the answer, whatever wraps it: [2311.01704#3], 【2202.02370#1】, (2202.02370#1).
+# S5 trace, request 1: gpt-oss wrote 【...】 citations the bracket-only pattern did not see.
+CITATION = re.compile(r"(?<![\d.])(\d{4}\.\d{4,5}#\w+)")
 
 
 def citation_problems(run: Run, answer: str) -> list[str]:
     """Passage citations in the answer that no search of this run returned."""
     return [f"passage [{c}] was not returned by search_protocols"
             for c in CITATION.findall(answer) if c not in run.passage_ids]
+
+
+# What the request asks for, and the tool that must have been called for it.
+# S5 trace, request 4: the user asked for a cited fix and a check; the agent answered
+# from the rules' fix hints and asked for approval in its text, calling neither tool.
+REQUIREMENTS = [
+    (re.compile(r"pyscf|run (?:a |the )?(?:small )?(?:pyscf )?check|run_check", re.I), "run_check",
+     "The user asked for a PySCF check: call run_check now on a model system; the tool asks the "
+     "person for approval itself."),
+    (re.compile(r"cited fix|similar systems|what protocols|in our corpus", re.I), "search_protocols",
+     "The user asked for fixes cited from the corpus: call search_protocols for the findings, "
+     "then cite the passages."),
+]
+
+
+def missing_requirements(run: Run) -> list[str]:
+    """Instructions for each tool the request asked for that the run never called."""
+    called = {"run_check": bool(run.checks), "search_protocols": bool(run.searches)}
+    return [msg for pattern, tool, msg in REQUIREMENTS if pattern.search(run.request) and not called[tool]]
 
 
 def build(run: Run, tools: list, models: list[dict]):
@@ -46,7 +68,7 @@ def build(run: Run, tools: list, models: list[dict]):
         return {"messages": [reply]}
 
     def verify(state: MessagesState):
-        problems = citation_problems(run, state["messages"][-1].content or "")
+        problems = citation_problems(run, state["messages"][-1].content or "") + missing_requirements(run)
         run.journal.add("verify", not problems, "; ".join(problems) or "citations ok")
         if problems and run.reflections < 1 and not policy.budget_exceeded(run):
             run.reflections += 1

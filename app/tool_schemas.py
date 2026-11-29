@@ -175,8 +175,9 @@ TOOLS = [
         "access": "write",
         "description": (
             "Run a small PySCF single point of a protocol on a model system (at most 12 heavy "
-            "atoms) to check that it is valid and converges. Uses compute: only after a person "
-            "approves it."
+            "atoms) to check that it is valid and converges. Uses compute: the caller must get a "
+            "person's approval before each call (the Auditor asks inside the tool, n8n in a "
+            "wait-for-approval step)."
         ),
         "parameters": RunCheckParams.model_json_schema(),
         "output": RunCheckOutput.model_json_schema(),

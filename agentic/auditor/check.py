@@ -8,6 +8,7 @@ No model call happens here: the spec is built from explicit values.
 from __future__ import annotations
 
 import importlib.util
+import re
 
 from pydantic import ValidationError
 
@@ -24,6 +25,23 @@ def heavy_atoms(smiles: str) -> int:
     if mol is None:
         raise ValueError(f"invalid SMILES: {smiles!r}")
     return mol.GetNumHeavyAtoms()
+
+
+# "CAM-B3LYP-D3BJ" is ordinary notation for CAM-B3LYP with the D3(BJ) correction: split it,
+# and give PySCF its own names for the corrections. Anything else stays as written.
+_SUFFIX = re.compile(r"[-_ ]?(GD3BJ|D3\(BJ\)|D3BJ|GD3|D3|D4)$", re.I)
+_DISP_NAMES = {"GD3BJ": "d3bj", "D3(BJ)": "d3bj", "D3BJ": "d3bj", "GD3": "d3zero", "D3": "d3zero", "D4": "d4"}
+
+
+def normalise(functional: str, dispersion: str | None) -> tuple[str, str | None]:
+    """Split a dispersion suffix off the functional and map the correction to PySCF's name."""
+    m = _SUFFIX.search(functional.strip())
+    if m:
+        functional = functional.strip()[: m.start()]
+        dispersion = dispersion or m.group(1)
+    if dispersion:
+        dispersion = _DISP_NAMES.get(dispersion.strip().upper(), dispersion.strip().lower())
+    return functional, dispersion
 
 
 def build_spec(functional: str, basis: str, charge: int, multiplicity: int, smiles: str,
@@ -54,6 +72,7 @@ def run_check(functional: str, basis: str, charge: int, multiplicity: int, smile
     if n_heavy > limit:
         return {"accepted": False, "heavy_atoms": n_heavy,
                 "reason": f"refused: {n_heavy} heavy atoms, the check runs model systems of at most {limit}"}
+    functional, dispersion = normalise(functional, dispersion)
     skipped_disp = None
     if dispersion and importlib.util.find_spec("pyscf.dispersion") is None:
         # pyscf-dispersion has no macOS arm64 wheel. The D3/D4 term is added after the SCF and does

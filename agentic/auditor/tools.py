@@ -85,21 +85,30 @@ def make_tools(run: Run, mcp: MCPSession) -> list:
         exclude = next(iter(run.audits), None)
         args = {"query": query, "metal": metal, "exclude_paper": exclude, "k": 3}
         out = mcp.call("search_protocols", {k: v for k, v in args.items() if v is not None})
+        note = ""
+        if metal and not out.get("passages") and "error" not in out:
+            # S5-S7 traces: with metal="Ir" the only Ir paper is the audited report, so every
+            # search came back empty and the agent spent its budget rewriting. Relax the filter here.
+            args["metal"] = None
+            out = mcp.call("search_protocols", {k: v for k, v in args.items() if v is not None})
+            note = f"No other corpus paper contains {metal}; these passages come from papers without it."
         if "error" in out:
             run.journal.add("search_protocols", False, out["error"])
             return f"ERROR: {out['error']}"
-        run.searches.append({"query": query, "metal": metal, "passages": out["passages"]})
-        run.journal.add("search_protocols", True, f"{query!r} -> {len(out['passages'])} passages")
+        run.searches.append({"query": query, "metal": metal, "passages": out["passages"], "note": note})
+        run.journal.add("search_protocols", True, f"{query!r} -> {len(out['passages'])} passages {note}")
         if not out["passages"]:
-            return "No passage found. Rewrite the query with other protocol words, or drop the metal filter."
-        return json.dumps([{"passage_id": p["passage_id"], "title": p["title"][:90],
-                            "text": p["text"][:450]} for p in out["passages"]])
+            return "No passage found. Rewrite the query with other protocol words."
+        return json.dumps({"note": note, "passages": [{"passage_id": p["passage_id"], "title": p["title"][:90],
+                                                       "text": p["text"][:450]} for p in out["passages"]]})
 
     @tool
     def run_check(functional: str, basis: str, charge: int, multiplicity: int, smiles: str,
                   dispersion: str | None = None) -> str:
         """WRITE tool: run a small PySCF single point of a protocol on a model system (at most
-        12 heavy atoms). A person must approve it first. Use only when the user asks for a check."""
+        12 heavy atoms, e.g. water "O", charge 0, multiplicity 1). Calling it is how approval is
+        asked: the system shows the request to the person and runs it only if they approve.
+        Call it when the user asks for a check."""
         refused = policy.check_allowed(run)
         if refused:
             return refused
