@@ -115,6 +115,6 @@ register(mcp, allow_write=ALLOW_WRITE)
 
 if __name__ == "__main__":
     if "--http" in sys.argv:
-        mcp.run(transport="http", host="127.0.0.1", port=8765)
+        mcp.run(transport="http", host="127.0.0.1", port=8765, show_banner=False)
     else:
-        mcp.run()
+        mcp.run(show_banner=False)
