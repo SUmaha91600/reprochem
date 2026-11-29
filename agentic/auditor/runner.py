@@ -10,18 +10,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import uuid
 from collections.abc import Callable
 
-from langgraph.types import Command
-
-from agentic.auditor import settings
-from agentic.auditor.graph import build
-from agentic.auditor.mcp_session import MCPSession
-from agentic.auditor.memory import Run
-from agentic.auditor.tools import make_tools
-from agentic.auditor import langfuse_tracing
-from agentic.auditor.tracing import LocalTrace
+from agentic.auditor.session import Session
 
 Approver = Callable[[dict], bool]
 
@@ -40,42 +31,15 @@ def run_request(request: str, approver: Approver = ask_on_terminal, docs: dict[s
     fallbacks=False keeps only the primary model: a provider failure then ends the run
     as a failure instead of loading a local model (used by the evaluation).
     """
-    models = models or settings.agent_models()
-    if not fallbacks:
-        models = models[:1]
-    run = Run(request=request, docs=dict(docs or {}), internal=set(internal or ()))
-    mcp = MCPSession(allow_write=True)
-    trace = LocalTrace()
-    callbacks = [trace] + [h for h in [langfuse_tracing.handler()] if h]
-    approvals: list[dict] = []
-    try:
-        app = build(run, make_tools(run, mcp), models)
-        cfg = {"configurable": {"thread_id": str(uuid.uuid4())}, "callbacks": callbacks,
-               "recursion_limit": 40,
-               "metadata": {"langfuse_tags": tags or ["auditor"]}}
-        out = app.invoke({"messages": [("user", request)]}, cfg)
-        while out.get("__interrupt__"):
-            payload = out["__interrupt__"][0].value
-            decision = bool(approver(payload))
-            approvals.append({"request": payload, "approved": decision})
-            out = app.invoke(Command(resume=decision), cfg)
-        answer = out["messages"][-1].content or ""
-    except Exception as err:                                               # noqa: BLE001
-        answer = f"ERROR: {type(err).__name__}: {str(err)[:300]}"
-    finally:
-        mcp.close()
-        langfuse_tracing.flush()
-    summary = trace.summary()
-    primary = models[0]["name"]
-    fallback_used = any(m != primary for m in summary["models_used"])
-    if fallback_used:
-        print(f"WARNING: a fallback model answered ({summary['models_used']}), primary was {primary}")
-    return {"request": request, "answer": answer, "seconds": run.seconds(), "approvals": approvals,
-            "primary_model": primary, "fallback_used": fallback_used,
-            "trace": trace.events, "summary": summary,
-            "memory": {"cards": run.cards, "audits": run.audits, "searches": run.searches,
-                       "checks": run.checks, "journal": run.journal.entries,
-                       "reflections": run.reflections, "model_calls": run.model_calls, "tokens": run.tokens}}
+    s = Session(request, docs=docs, internal=internal, models=models, fallbacks=fallbacks, tags=tags)
+    step = s.start()
+    while step["status"] == "needs_approval":
+        step = s.resume(bool(approver(step["approval"])))
+    res = s.result()
+    if res["fallback_used"]:
+        print(f"WARNING: a fallback model answered ({res['summary']['models_used']}), "
+              f"primary was {res['primary_model']}")
+    return res
 
 
 def main() -> None:
