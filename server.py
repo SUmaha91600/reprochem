@@ -1,6 +1,7 @@
-"""ReproChem MCP server (FastMCP): the three agent tools of app/tool_schemas.py over MCP.
+"""ReproChem MCP server (FastMCP): the agent tools of app/tool_schemas.py over MCP.
 
-    uv run python server.py                 # stdio (what an MCP client launches)
+    uv run python server.py                 # stdio (what an MCP client launches), read tools only
+    uv run python server.py --allow-write   # also the two write tools (they run PySCF)
     uv run python server.py --http          # Streamable HTTP on http://127.0.0.1:8765/mcp
 
 Tools (same names, descriptions and Pydantic models as app/tool_schemas.py):
@@ -8,6 +9,9 @@ Tools (same names, descriptions and Pydantic models as app/tool_schemas.py):
     parse_document            read   Markdown -> section-based passages (no model call)
     extract_method_card       read   Markdown -> cited method card (calls the LLM of config.yaml)
     compile_and_validate_job  write  method card + molecule -> PySCF job spec + runnability test
+    audit_protocol            read   report -> sourced audit findings (ReproChem Auditor)
+    search_protocols          read   query -> method passages of similar systems in the corpus
+    run_check                 write  protocol + model system -> small PySCF check
 
 Every result is validated against its Pydantic output model before it leaves
 the server, so the client always receives the structured output declared in S2.
@@ -25,6 +29,11 @@ from pydantic import Field
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+# ── SAFEGUARD S27 · write tools only on request (LLM06 least privilege) ── tested by: test_mcp_server.py
+#    Without --allow-write the server lists read tools only, so a client cannot run PySCF by mistake.
+ALLOW_WRITE = "--allow-write" in sys.argv
+
+import agentic.auditor.settings  # noqa: E402,F401  (extraction on the local student unless REPROCHEM_* says otherwise)
 import app.pipeline as P  # noqa: E402
 from app.retrieval import Retriever  # noqa: E402
 from app.schema import MethodCard  # noqa: E402
@@ -85,8 +94,6 @@ def extract_method_card(
     )
 
 
-@mcp.tool(name="compile_and_validate_job", description=DESCRIPTIONS["compile_and_validate_job"],
-          annotations=_annotations("compile_and_validate_job"))
 def compile_and_validate_job(
     card: MethodCard,
     molecule_smiles: Annotated[str, Field(min_length=1)],
@@ -95,6 +102,15 @@ def compile_and_validate_job(
     spec, note = P.compile_spec(card, molecule_smiles)
     validation = ValidationOutput(**P.validate(spec, n_heavy_atoms)) if spec else None
     return CompileAndValidateOutput(spec=spec, compile_note=note, validation=validation)
+
+
+if ALLOW_WRITE:
+    mcp.tool(name="compile_and_validate_job", description=DESCRIPTIONS["compile_and_validate_job"],
+             annotations=_annotations("compile_and_validate_job"))(compile_and_validate_job)
+
+from agentic.auditor.mcp_tools import register  # noqa: E402
+
+register(mcp, allow_write=ALLOW_WRITE)
 
 
 if __name__ == "__main__":

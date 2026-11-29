@@ -52,7 +52,7 @@ def doc(paper_id: str) -> str:
 def mcp(name: str, args: dict) -> dict:
     """One MCP call. A tool error comes back as {"error": ...} for the model to read."""
     async def call():
-        server = PythonStdioTransport(str(ROOT / "server.py"), env=dict(os.environ), cwd=str(ROOT),
+        server = PythonStdioTransport(str(ROOT / "server.py"), args=["--allow-write"], env=dict(os.environ), cwd=str(ROOT),
                                       log_file=ROOT / "logs" / "agent_server.log")
         async with Client(server) as c:
             return (await c.call_tool(name, args)).structured_content
