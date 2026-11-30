@@ -84,6 +84,7 @@ class Session:
         r = self.run
         return {"request": r.request, "answer": self.answer, "seconds": r.seconds(), "approvals": self.approvals,
                 "primary_model": primary, "primary_base_url": self.models[0]["base_url"],
+                "private": bool(r.internal),
                 "langfuse_trace_id": next((getattr(h, "last_trace_id", None) for h in self.cfg["callbacks"][1:]), None), "fallback_used": any(m != primary for m in summary["models_used"]),
                 "trace": self.trace.events, "summary": summary,
                 "memory": {"cards": r.cards, "audits": r.audits, "searches": r.searches, "checks": r.checks,
