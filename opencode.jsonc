@@ -2,6 +2,18 @@
 // The last matching rule wins: broad rules first, exceptions after. Rules explained in AGENTS.md.
 {
   "$schema": "https://opencode.ai/config.json",
+  // The ReproChem MCP server over stdio (https://opencode.ai/docs/mcp-servers/). Started without
+  // --allow-write: a coding agent gets the read tools only, never run_check or compile_and_validate_job.
+  "mcp": {
+    "servers": {
+      "reprochem": {
+        "type": "local",
+        "command": ["uv", "run", "python", "server.py"],
+        "cwd": ".",
+        "codemode": false
+      }
+    }
+  },
   "permissions": [
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
@@ -20,6 +32,7 @@
     { "action": "shell", "resource": "git log *", "effect": "allow" },
     { "action": "shell", "resource": "git commit *", "effect": "deny" },
     { "action": "shell", "resource": "git push *", "effect": "deny" },
-    { "action": "shell", "resource": "rm -rf *", "effect": "deny" }
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "reprochem_*", "resource": "*", "effect": "ask" }
   ]
 }

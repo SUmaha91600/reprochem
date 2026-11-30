@@ -6,6 +6,18 @@ Run from the repository root (OpenCode reads `AGENTS.md` and `opencode.jsonc`):
 opencode
 ```
 
+## First: the MCP server over stdio
+
+`opencode.jsonc` starts `server.py` as a local MCP server (stdio, read tools only). In OpenCode:
+
+> List the tools of the reprochem MCP server, then call reprochem_search_protocols with the query
+> "Ru(II) complex LANL2DZ basis" and metal "Ru", and show me the passage ids.
+
+Expected: parse_document, extract_method_card, audit_protocol, search_protocols, and no write tool;
+passages 2311.01704#17, #39 and #12 (checked on 30 Nov with the same command and an MCP client).
+Start OpenCode from a terminal where `uv run` works: the server inherits OpenCode's environment,
+and without `UV_PROJECT_ENVIRONMENT` uv falls back to the repository's old `.venv`.
+
 ## Prompt to paste
 
 > Read AGENTS.md. Add one test file, `agentic/auditor/tests/test_check.py`, for the function
