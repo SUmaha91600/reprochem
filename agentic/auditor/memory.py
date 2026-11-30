@@ -30,6 +30,9 @@ class Run:
     searches: list[dict] = field(default_factory=list)          # {query, metal, passages}
     checks: list[dict] = field(default_factory=list)            # {params, approved, result}
     journal: Journal = field(default_factory=Journal)
+    # Policy refusals ({after, tool, reason}): they never reach a tool, so the journal, which counts the
+    # calls that ran, has no line for them; `after` is the journal length when the refusal happened.
+    refusals: list[dict] = field(default_factory=list)
     model_calls: int = 0
     tokens: int = 0
     reflections: int = 0
