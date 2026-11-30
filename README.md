@@ -150,9 +150,24 @@ uv run python -m agentic.auditor.eval.run_eval --k 3       # S9: 23 cases x 3 ru
 uv run python -m agentic.auditor.eval.metrics --runs agentic/results/eval_runs_rescored.jsonl --score score_rescored
 ```
 
-Final evaluation, commit d8e11b3: 63 of 69 runs pass (0.913 [0.82, 0.967]), pass^3 0.913, median latency
-29.3 s, real cost 0.0753 USD for the 69 runs (`agentic/results/eval_summary.json`). The 6 failures are cases
-B4 and B5, where the student misses the setting the rule needs. Limits: `agentic/auditor/eval/EVAL.md`.
+**Results on the final code** (30 Nov). Limits of each number: `agentic/auditor/eval/EVAL.md`.
+
+- **Evaluation** (S9, commit d8e11b3, 23 cases × 3 runs, temperature 0): 63 of 69 runs pass (0.913 [0.82, 0.967]),
+  pass^3 0.913, real cost 0.0753 USD for the 69 runs (`agentic/results/eval_summary.json`). The 6 failures are
+  cases B4 and B5, where the student misses the setting the rule needs. pass^k was not measured at the S9 lab's
+  temperature 0.7 (`config.yaml`, `auditor.model_openrouter`).
+- **Trajectory**: tool recall 1.0, tool precision 0.824, 0 forbidden calls; latency p50 29.3 s, p95 56.7 s
+  (`agentic/results/tool_metrics.json`). Precision is below 1 because the agent searches again after the verify
+  node rejects a citation (37 of the 40 searches the cases do not require).
+- **Private reports** (SAFEGUARD S34, commit a490a8e): no Langfuse trace for a private report. Live check: a private
+  audit with the Langfuse keys set created 0 Langfuse observations (`agentic/results/langfuse_private_test.json`).
+  The 69 evaluated runs used public papers only.
+- **n8n** (S7), tested live: the webhook runs `audit_protocol` over MCP and returns an approval link; approved,
+  `run_check` converged; refused, 0 MCP calls, and a late approval answers 409 (`agentic/results/n8n_test.json`).
+- **OpenCode** (S8): `/init` rewrote `AGENTS.md` and dropped our 8 rules, so it was rejected; the planned test of
+  `check.normalise` was accepted after review, 29 tests pass (commit c32408a, `agentic/results/opencode_review.json`).
+- **Not done**: an HTTP API (`POST /ask`, S10 lab step 6) and an n8n app action such as e-mailing the approval link
+  (S7) (`agentic/auditor/LAUNCH_CHECKLIST.md`, `agentic/auditor/n8n/README.md`).
 
 | Session | Deliverable |
 |---|---|

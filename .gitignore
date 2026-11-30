@@ -55,3 +55,12 @@ logs/*
 
 # Edited copies of corpus papers for the Auditor evaluation (rebuilt by agentic/auditor/eval/variants.py).
 data/variants/
+
+# Kept on the team's laptops only: technical guide, defense deck and their build scripts
+docs/TECHNICAL_GUIDE.*
+docs/guide/
+docs/deck/
+scripts/deck/
+scripts/guide_figures.py
+scripts/guide_pdf.sh
+scripts/guide_paths.lua

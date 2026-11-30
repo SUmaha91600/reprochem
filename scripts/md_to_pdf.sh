@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Markdown -> PDF through pandoc (HTML) and weasyprint, with one sober stylesheet.
 #   bash scripts/md_to_pdf.sh agentic/S1_workflow_or_agent/agent_sheet_auditor.md
-#   bash scripts/md_to_pdf.sh docs/TECHNICAL_GUIDE.md docs/TECHNICAL_GUIDE.pdf
+#   bash scripts/md_to_pdf.sh docs/ARCHITECTURE.md docs/ARCHITECTURE.pdf
 # Needs pandoc and weasyprint on the PATH (both outside the uv environment).
 set -euo pipefail
 src="$1"

@@ -18,7 +18,7 @@ Status on 30 November 2026. "Done" means a test or a run checked it, and its out
 | 12 | Unit tests pass | done | `uv run --with pytest pytest agentic/auditor/tests -q` |
 | 13 | Evaluation on the final code | done | 63 of 69 runs pass, pass^3 0.913, on commit d8e11b3 (`eval_summary.json`; limits in `eval/EVAL.md`) |
 | 14 | Rollback | done | every change is a commit; the extraction app of the Generative AI course is untouched |
-| 15 | Known limits written down | done | `SAFETY_PLAN.md` section 5, `eval/EVAL.md`, `docs/TECHNICAL_GUIDE.md` section 6, `ui/RED_TEAM_LOG.md` |
+| 15 | Known limits written down | done | `SAFETY_PLAN.md` section 5, `eval/EVAL.md`, `ui/RED_TEAM_LOG.md` |
 | 16 | Interface tested live, with attacks | done | `ui/RED_TEAM_LOG.md`, `agentic/results/gradio_live_test.json`: injected report neutralised, private report kept local. The agent replaced a 36-atom molecule by water on its own and said nothing, so the size gate was not reached live |
 | 17 | Demo route chosen | done | `REPROCHEM_AUDITOR_ROUTE=openrouter` (same model, provider Groq): rehearsals use up the free tier's 200,000 tokens per day |
 | 18 | Logs hold no private report text | done | The app keeps no request log. The local trace (`tracing.py`) stores model, tokens, seconds and tool names, no text. Langfuse receives what the agent model sees, card quotes included, so it is off for a private report: gap found on 30 Nov, fixed in commit a490a8e (S34). Live check: 0 Langfuse observations for a private audit (`agentic/results/langfuse_private_test.json`). The 69 evaluated runs used public papers only; their numbers are unchanged |

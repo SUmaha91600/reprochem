@@ -1,9 +1,6 @@
-"""agentic/results/summary.json: every number the slides use, with the file it comes from.
+"""agentic/results/summary.json: the headline numbers of the project, each with the file it comes from.
 
-    uv run python scripts/deck/summary.py
-
-The deck (build_deck.py) and the charts (charts.py) read only this file, so the
-deck can be rebuilt anywhere from it.
+    uv run python scripts/handin/summary.py
 """
 from __future__ import annotations
 
