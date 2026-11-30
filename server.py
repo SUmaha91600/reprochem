@@ -2,7 +2,7 @@
 
     uv run python server.py                 # stdio (what an MCP client launches), read tools only
     uv run python server.py --allow-write   # also the two write tools (they run PySCF)
-    uv run python server.py --http          # Streamable HTTP on http://127.0.0.1:8765/mcp
+    uv run python server.py --http          # Streamable HTTP on http://127.0.0.1:18766/mcp (MCP_HTTP_PORT)
 
 Tools (same names, descriptions and Pydantic models as app/tool_schemas.py):
 
@@ -18,6 +18,7 @@ the server, so the client always receives the structured output declared in S2.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Annotated, Literal
@@ -115,6 +116,7 @@ register(mcp, allow_write=ALLOW_WRITE)
 
 if __name__ == "__main__":
     if "--http" in sys.argv:
-        mcp.run(transport="http", host="127.0.0.1", port=8765, show_banner=False)
+        # MCP_HTTP_PORT as in the S3 notebook; 18766 by default (another app on our Mac takes ports 8765-8766).
+        mcp.run(transport="http", host="127.0.0.1", port=int(os.environ.get("MCP_HTTP_PORT", "18766")), show_banner=False)
     else:
         mcp.run(show_banner=False)

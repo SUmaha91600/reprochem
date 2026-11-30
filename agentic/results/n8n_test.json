@@ -1,0 +1,31 @@
+{
+ "workflow": "agentic/auditor/n8n/reprochem_audit_approval.json",
+ "n8n": "2.47.7 on Node 24.22.2",
+ "mcp": "server.py --http --allow-write, 127.0.0.1:18766",
+ "approve_path": {
+  "audit_seconds": 24,
+  "findings": [
+   "G3 (medium): No dispersion correction is reported for B3LYP. [Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)]",
+   "G4 (medium): 6-31G has no polarisation functions. [Bursch, Mewes, Hansen, Grimme, Angew. Chem. Int. Ed. 61, e202205735 (2022)]"
+  ],
+  "card_warnings": [
+   "dispersion: the extracted value 'LANL2DZ' does not look like a dispersion; treated as missing"
+  ],
+  "approve_link_has_one_query_separator": true,
+  "run_check_after_approval": {
+   "accepted": true,
+   "converged": true,
+   "dispersion_not_evaluated": "d3bj: pyscf-dispersion is not installed on this platform; the SCF ran without the dispersion term"
+  },
+  "mcp_calls_after_approval": 3,
+  "approval_seconds": 1
+ },
+ "refuse_path": {
+  "answer": {
+   "message": "Refused by the reviewer: run_check was not called, nothing was run."
+  },
+  "mcp_calls_after_refusal": 0,
+  "late_approve_http": 409
+ },
+ "summary": "n8n live test: webhook -> audit_protocol over MCP -> approval link; approved: run_check converged; refused: nothing called (0 MCP calls), late approve refused (409)"
+}

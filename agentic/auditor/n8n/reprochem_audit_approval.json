@@ -1,0 +1,275 @@
+{
+  "name": "ReproChem Auditor: audit, then a PySCF check only after human approval",
+  "nodes": [
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f01",
+      "name": "Audit request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c01",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reprochem-audit",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f02",
+      "name": "audit_protocol (MCP, read)",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "serverTransport": "httpStreamable",
+        "endpointUrl": "http://127.0.0.1:18766/mcp",
+        "authentication": "none",
+        "tool": {
+          "__rl": true,
+          "mode": "id",
+          "value": "audit_protocol"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify({ paper_id: $json.body.paper_id }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f03",
+      "name": "Summarise findings, propose the check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The MCP Client returns the tool result; read the structured content, or parse the text block.\nconst out = $json;\nlet audit = out.structuredContent ?? out.result ?? out;\nif (!audit.findings && Array.isArray(out.content) && out.content[0]?.text) {\n  audit = JSON.parse(out.content[0].text);\n}\nconst body = $('Audit request').first().json.body ?? {};\n// The protocol to check comes with the request (e.g. the fix the Auditor proposed); water by default.\nconst check = Object.assign({ functional: 'B3LYP', basis: 'def2-SVP', charge: 0, multiplicity: 1, smiles: 'O' }, body.check ?? {});\nconst findings = (audit.findings ?? []).map(f => `${f.rule} (${f.severity}): ${f.message} [${f.source?.citation ?? ''}]`);\nreturn [{ json: { paper_id: audit.paper_id ?? body.paper_id, metals: audit.metal?.elements ?? {}, findings, card_warnings: audit.card_warnings ?? [], check } }];"
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f04",
+      "name": "Send findings and the approval links",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ paper_id: $json.paper_id, metals: $json.metals, findings: $json.findings, card_warnings: $json.card_warnings, proposed_check: $json.check, approve: $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'approve=yes', refuse: $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'approve=no' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f05",
+      "name": "Wait for the reviewer",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ],
+      "webhookId": "7d2c1b0a-9e8f-4a7b-8c6d-5e4f3a2b1c02",
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "GET",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f06",
+      "name": "Approval gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Human approval of the write tool: only ?approve=yes on the resume link lets run_check run.\nconst approved = ($json.query?.approve ?? '') === 'yes';\nconst check = $('Summarise findings, propose the check').first().json.check;\nif (!approved) {\n  return [{ json: { approved: false, message: 'Refused by the reviewer: nothing was run.', check } }];\n}\nreturn [{ json: { approved: true, check } }];"
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f07",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1b2c3d4-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f08",
+      "name": "run_check (MCP, write)",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "serverTransport": "httpStreamable",
+        "endpointUrl": "http://127.0.0.1:18766/mcp",
+        "authentication": "none",
+        "tool": {
+          "__rl": true,
+          "mode": "id",
+          "value": "run_check"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify($json.check) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "3b1f0c1e-5a43-4f0e-9a6a-1c2b3d4e5f09",
+      "name": "Refused: nothing ran",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b2c3d4-0000-4000-8000-000000000002",
+              "name": "message",
+              "type": "string",
+              "value": "Refused by the reviewer: run_check was not called, nothing was run."
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Audit request": {
+      "main": [
+        [
+          {
+            "node": "audit_protocol (MCP, read)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "audit_protocol (MCP, read)": {
+      "main": [
+        [
+          {
+            "node": "Summarise findings, propose the check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise findings, propose the check": {
+      "main": [
+        [
+          {
+            "node": "Send findings and the approval links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send findings and the approval links": {
+      "main": [
+        [
+          {
+            "node": "Wait for the reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for the reviewer": {
+      "main": [
+        [
+          {
+            "node": "Approval gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval gate": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "run_check (MCP, write)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refused: nothing ran",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

@@ -19,7 +19,7 @@ This sheet covers the extension, the Auditor.
 | `run_check` | `run_check` | **write** | PySCF single point of a protocol on a model system of at most 12 heavy atoms; approval first |
 
 - Parameters and outputs are Pydantic models in `app/tool_schemas.py`.
-- MCP server: `server.py` (FastMCP), stdio for the agent, Streamable HTTP (`--http`, 127.0.0.1:8765) for n8n. Write tools exist only with `--allow-write`. No external MCP server is reused: the Auditor must not reach the web with a private report.
+- MCP server: `server.py` (FastMCP), stdio for the agent, Streamable HTTP (`--http`, 127.0.0.1:18766) for n8n. Write tools exist only with `--allow-write`. No external MCP server is reused: the Auditor must not reach the web with a private report.
 
 ## Control strategy and memory (S4)
 

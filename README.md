@@ -127,20 +127,45 @@ including the lines an assistant wrote.
 
 ## 7 · Team
 
-| Member | Main role | Also worked on |
-|---|---|---|
-| | ingestion and gold set | |
-| | teacher and training data | |
-| | LoRA and benchmark | |
-| Sutharsan Mahadevan | evaluation and safety | architecture |
+Mahadevan Sutharsan, Mounsi Anis, Pierre Louis. Roles for both courses: [TEAM.md](TEAM.md)
+(generated from `team.yaml`, the one place to change them).
 
-## 8 · After 3 November
+## 8 · The agent: ReproChem Auditor (Agentic AI course)
 
-`parse`, `retrieve`, `extract`, `compile_spec` and `validate` in
-`app/pipeline.py` already have the granularity of agent tools. In December,
-the student becomes the core of an agent that reads a new report, flags
-missing settings, launches the calculation and compares the result with the
-reported value.
+The Auditor audits the computational protocol of a chemistry report, with extra rules for
+metal centres (spin state, effective core potentials, exact exchange). It extracts the card
+with the local student, checks it against 8 rules that each cite a verified source, searches
+the corpus for what similar systems use, proposes a cited fix, and runs a small PySCF check
+only after a person approves it. Agent sheet: [agentic/auditor/AGENT_SHEET.md](agentic/auditor/AGENT_SHEET.md).
+
+```bash
+uv sync --extra agents --extra chem --extra train --extra docs
+# .env (never committed): GROQ_API_KEY=...   optional: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
+uv run python -m agentic.auditor.runner "Audit report 2311.01704: is the metal treated correctly?"
+uv run python -m agentic.auditor.ui.app                    # Gradio, http://127.0.0.1:7860
+uv run python server.py --http --allow-write               # MCP server for n8n (127.0.0.1:18766/mcp)
+uv run --with pytest pytest agentic/auditor/tests -q       # unit tests, no model, no network
+uv run python agentic/auditor/run_requests.py              # S5: the 5 requests
+uv run python -m agentic.auditor.eval.run_eval --k 3       # S9: 23 cases x 3 runs (free-tier quota)
+uv run python -m agentic.auditor.eval.metrics              # S9 tables from the saved runs
+```
+
+| Session | Deliverable |
+|---|---|
+| S1 | `agentic/S1_workflow_or_agent/agent_sheet_auditor.md` |
+| S2 | `app/tool_schemas.py` (6 tools, read/write, Pydantic), `agentic/auditor/rules/` |
+| S3 | `server.py` (FastMCP, stdio and HTTP), `agentic/auditor/mcp_client_demo.py` |
+| S4 | `agentic/auditor/STRATEGY_MEMORY.md` |
+| S5 | `agentic/auditor/graph.py`, `agentic/auditor/S5_RUNS.md` |
+| S6 | `agentic/auditor/AGENT_SHEET.md` |
+| S6-S7 | `agentic/auditor/langfuse_tracing.py`, `agentic/auditor/TRACES.md` |
+| S7 | `agentic/auditor/n8n/reprochem_audit_approval.json` |
+| S8 | `AGENTS.md`, `opencode.jsonc`, `agentic/auditor/OPENCODE_TASK.md` |
+| S9 | `agentic/auditor/eval/` (test set, checks, pass^k), `agentic/auditor/SAFETY_PLAN.md` |
+| S10 | `agentic/auditor/ui/app.py`, `agentic/auditor/LAUNCH_CHECKLIST.md` |
+
+The extraction agent of S2-S6 (Mounsi Anis) is in `agentic/S4_strategy_memory/`,
+`agentic/S5_langgraph/` and `agentic/S6_multi_agent/`; the Auditor reuses its MCP server and memory classes.
 
 ## Architecture and decisions
 
