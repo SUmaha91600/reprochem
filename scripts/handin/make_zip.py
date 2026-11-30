@@ -1,4 +1,4 @@
-"""Build Group<number>_ReproChem.zip for Blackboard: 00_INFO.txt first, then every tracked file.
+"""Build Group<number>_ReproChem.zip for Blackboard: 00_INFO.txt and the techniques sheet first, then every tracked file.
 
     uv run python scripts/handin/build.py        # refresh 00_INFO.txt, TEAM.md, techniques sheet
     uv run python scripts/handin/make_zip.py     # writes ../Group<number>_ReproChem.zip next to the repository
@@ -16,6 +16,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SECRETS = (".env", "groq.txt", "hugging.txt")
+SHEET = "docs/Project_techniques_sheet_Group12.docx"   # the teacher's template, filled in
+AT_ROOT = ("00_INFO.txt", SHEET)
 
 
 def tracked_files() -> list[str]:
@@ -39,9 +41,10 @@ def main() -> None:
     name = f"Group{group}_{team['project']}"
     out = ROOT.parent / f"{name}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(ROOT / "00_INFO.txt", "00_INFO.txt")          # the first file of the zip
+        for f in AT_ROOT:                                     # the first files of the zip, at its root
+            z.write(ROOT / f, Path(f).name)
         for f in files:
-            if f != "00_INFO.txt":
+            if f not in AT_ROOT:
                 z.write(ROOT / f, f"{name}/{f}")
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {len(files)} files)")
 
