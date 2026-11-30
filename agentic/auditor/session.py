@@ -35,8 +35,10 @@ class Session:
         self.approvals: list[dict] = []
         self.answer = ""
         self.mcp: MCPSession | None = None
+        # SAFEGUARD S34 · no Langfuse trace for a private report: the callback would send its card quotes off the laptop
+        cloud = [] if self.run.internal else [h for h in [langfuse_tracing.handler()] if h]
         self.cfg = {"configurable": {"thread_id": str(uuid.uuid4())}, "recursion_limit": 40,
-                    "callbacks": [self.trace] + [h for h in [langfuse_tracing.handler()] if h],
+                    "callbacks": [self.trace] + cloud,
                     "metadata": {"langfuse_tags": tags or ["auditor"]}}
         self._pending: dict | None = None
 

@@ -40,6 +40,15 @@ def test_private_documents_keep_only_local_models():
     assert len(policy.allowed_models(Run(request="x"), models)) == 2
 
 
+def test_private_report_gets_no_langfuse_callback(monkeypatch):
+    from agentic.auditor import langfuse_tracing
+    from agentic.auditor.session import Session
+    fake = object()
+    monkeypatch.setattr(langfuse_tracing, "handler", lambda: fake)
+    assert fake not in Session("x", internal={"upload-0000aaaa"}).cfg["callbacks"]
+    assert fake in Session("x").cfg["callbacks"]
+
+
 def test_lessons_file_has_the_seed_sections():
     block = lessons().prompt_block()
     assert "def2" in block and "To review" not in block

@@ -2,8 +2,8 @@
 
 On when LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (and LANGFUSE_HOST if not the EU cloud)
 are in .env; otherwise every function here does nothing and only the local trace runs.
-The callback sees what the agent model sees: the request, the card values, the findings
-and corpus passages. The report itself never goes to the agent model, so not to Langfuse.
+The callback sees what the agent model sees: the request, the card values and quotes, the
+findings and corpus passages. A private report is never traced here (session.py, S34).
 """
 from __future__ import annotations
 

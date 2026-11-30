@@ -1,0 +1,16 @@
+{
+ "run_at": "2026-11-30T11:04:26+00:00",
+ "request": "Audit the protocol of report 2311.01704: is the metal treated correctly?",
+ "private": true,
+ "langfuse_keys_set": true,
+ "models_used": [
+  "qwen3:8b"
+ ],
+ "seconds": 177.4,
+ "langfuse_trace_id_of_run": null,
+ "langfuse_observations_during_run": 0,
+ "ingestion_wait_s": 90,
+ "control_trace_id": "b82388b372743731277efa0df4bf29d1",
+ "control_observations_found": 18,
+ "answer": "**Findings:**  \n- **G3 (medium):** No dispersion correction for B3LYP. Dispersion is marked as `NOT_FOUND` (LANL2DZ is an ECP, not dispersion; treated as missing).  \n- **G4 (medium):** 6-31G lacks polarization functions.  \n\n**Fixes:**  \n- Add **D3(BJ)** or **D4** to B3LYP, or use a functional with built-in dispersion (e.g., ωB97X-D) [Bursch et al. 2022].  \n- Use a polarized triple-zeta basis (e.g."
+}

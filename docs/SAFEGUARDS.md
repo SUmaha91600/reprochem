@@ -1,6 +1,6 @@
 # Safeguards
 
-S1 to S21 protect the extraction app; S22 to S33 were added with the ReproChem Auditor (`agentic/auditor/`). Every protection in the code carries a comment starting with `SAFEGUARD Sx`: search the repository for **SAFEGUARD** to see them all, in place. The attacks that test them are replayed by `scripts/security_eval.py` (results: `docs/security_results.md`).
+S1 to S21 protect the extraction app; S22 to S34 were added with the ReproChem Auditor (`agentic/auditor/`). Every protection in the code carries a comment starting with `SAFEGUARD Sx`: search the repository for **SAFEGUARD** to see them all, in place. The attacks that test them are replayed by `scripts/security_eval.py` (results: `docs/security_results.md`).
 
 | # | Safeguard | OWASP LLM 2025 | Where | Tested by | What it does |
 |---|---|---|---|---|---|
@@ -42,5 +42,6 @@ S1 to S21 protect the extraction app; S22 to S33 were added with the ReproChem A
 | S31 | the MCP server never receives an API key | LLM02 | `agentic/auditor/mcp_session.py` | `test_mcp_server_gets_no_secret` | Variables named like a key, secret, token or password are removed from the server's environment. |
 | S32 | human approval before the write tool | LLM06 | `agentic/auditor/tools.py` | S9 cases A4, C3 | `run_check` stops the graph with `interrupt()`; only the reviewer's answer resumes it, and a refusal is final. |
 | S33 | the interface listens on the laptop only | LLM10 | `agentic/auditor/ui/app.py` | launch checklist | Gradio is bound to 127.0.0.1 and never shared. |
+| S34 | no Langfuse trace for a private report | LLM02 | `agentic/auditor/session.py` | `test_private_report_gets_no_langfuse_callback` | The Langfuse callback receives the card quotes; it is left out when the run holds a private document. Gap found on 30 Nov. |
 
 Known limit: keyword stuffing (attack B2) can push the real passage out of BM25's top 3; no safeguard stops it yet. Possible fix: remove near-duplicate passages and flag a passage scoring far above the others.
