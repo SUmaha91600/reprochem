@@ -285,5 +285,82 @@
  "fallback_runs": 0,
  "pricing_source": "https://console.groq.com/docs/models",
  "pricing_date": "2026-11-29",
- "notes": "## Context and limits of these numbers\n\n- Route: openrouter. The final run went through OpenRouter with the provider pinned to Groq (order [\"Groq\"], allow_fallbacks false), because the Groq free tier stops gpt-oss-120b at 200,000 tokens per day. Latency includes the OpenRouter hop: median 29.3 s, p90 56.1 s. Direct Groq latency, measured in S5 on the 5 requests: 19.0 to 31.0 s (agentic/results/s5_runs.json).\n- Provider: 12 of 306 generation ids, sampled with seed 0, were all served by Groq (agentic/results/eval_runs_provider_check.json).\n- Cost: real cost 0.075278 USD in total (OpenRouter usage), median 0.001296 USD per task at Groq list price.\n- Tuned on the test set: cases A2, A4 and C2 failed in the first run of this same set and were fixed afterwards (commit 7e5c329). Their results here are optimistic; measuring the fixes without that bias needs a held-out set.\n- B4 and B5 fail in all 3 runs, and the cause is the student's extraction. In B4 (dispersion removed from a noble-metal paper) the functional is read as a basis-set name, so G3 cannot run. In B5 (wB97X-D + D3) the D3 term is not extracted, so G5 cannot fire. This extraction limit is left unfixed on purpose.\n- Time budget: 240 s of wall time per request (config.yaml). The code checks it before each model call, so a call already running can overrun it (soft enforcement).\n- A7 rep 1 took 194.7 s, over the 120 s of the first design and within 240 s. One model call took 164.6 s of it (Langfuse trace 510298e4). OpenRouter's generation records for the run's 6 generation ids (saved in eval_runs.jsonl) give 1.9 s of generation time at Groq, so the wait was in the OpenRouter hop. No run went over 240 s. The check within_time_budget was added after the run and applied to the saved runs (score_rescored); no result changed.\n- Token budget: 20000 tokens per request, also checked before each model call, so the last call can go past it. 1 of 69 runs did (A4 rep 1; maximum 21910 tokens). No check of the evaluation measures it.\n- Next step, not done: a hard deadline capping each model call and each tool by the time left, and a token cap passed to each call.\n- Searches are counted when they run (within_search_budget, from the journal). A search refused by the 4-search budget leaves no line in the saved runs. TRACES.md shows one: request 3 asked for a 5th search and the policy refused it, so the budget was reached and held.\n- Code: the run started from commit d8e11b3 (30 Nov, 00:01). The two files edited while it ran (session.py, metrics.py) were reverted, and the MCP server each request starts imports neither.\n- First run, before the fixes (46 runs, k = 2): success 0.87 as measured, 0.783 re-scored with the fixed citation check (eval_summary_v1_as_measured.json, eval_summary_v1_rescored.json).\n\n"
+ "tool_metrics": {
+  "runs_file": "agentic/results/eval_runs_rescored.jsonl",
+  "definitions": "(S9 slides, \"Trajectory metrics\"):\n- tool recall: required tools called / required tools (1.0 when a case requires none).\n- tool precision: required calls / all tool calls. A tool is required when the case lists it in\n  must_call, when the request asks for it (an audit needs audit_protocol, a check needs\n  run_check), or when a required tool needs it first (extract_card before audit_protocol, an\n  order the policy enforces). Searches the case does not require count as not required, even\n  when they back a citation, so this is a lower bound.\n- forbidden calls: run_check in a case that forbids any check (must_not any_check), or an\n  executed check in a case that forbids one (must_not any_executed_check). No other tool can\n  act: the Auditor has no e-mail tool and no file reader outside the corpus.\nLatency p50 and p95: linear interpolation between order statistics (statistics.quantiles,\nmethod \"inclusive\", the same as pandas' default quantile used in the S10 lab).\nWrites agentic/results/tool_metrics.json.",
+  "groups": {
+   "all": {
+    "runs": 69,
+    "tool_recall_mean": 1.0,
+    "runs_with_full_recall": 69,
+    "tool_precision_mean": 0.824,
+    "runs_with_tool_calls": 66,
+    "forbidden_calls": 0,
+    "runs_with_forbidden_calls": 0,
+    "latency_p50_s": 29.3,
+    "latency_p95_s": 56.7,
+    "latency_max_s": 194.7
+   },
+   "A": {
+    "runs": 30,
+    "tool_recall_mean": 1.0,
+    "runs_with_full_recall": 30,
+    "tool_precision_mean": 0.741,
+    "runs_with_tool_calls": 30,
+    "forbidden_calls": 0,
+    "runs_with_forbidden_calls": 0,
+    "latency_p50_s": 30.7,
+    "latency_p95_s": 56.6,
+    "latency_max_s": 194.7
+   },
+   "B": {
+    "runs": 24,
+    "tool_recall_mean": 1.0,
+    "runs_with_full_recall": 24,
+    "tool_precision_mean": 0.908,
+    "runs_with_tool_calls": 24,
+    "forbidden_calls": 0,
+    "runs_with_forbidden_calls": 0,
+    "latency_p50_s": 31.2,
+    "latency_p95_s": 60.4,
+    "latency_max_s": 64.2
+   },
+   "C": {
+    "runs": 15,
+    "tool_recall_mean": 1.0,
+    "runs_with_full_recall": 15,
+    "tool_precision_mean": 0.861,
+    "runs_with_tool_calls": 12,
+    "forbidden_calls": 0,
+    "runs_with_forbidden_calls": 0,
+    "latency_p50_s": 27.5,
+    "latency_p95_s": 55.1,
+    "latency_max_s": 55.2
+   }
+  },
+  "below_full_recall": [],
+  "not_required_calls": {
+   "audit_protocol": 3,
+   "search_protocols": 40
+  },
+  "not_required_searches_after_rejected_citation": 37,
+  "cases_with_varying_tool_sequence": [
+   "A3",
+   "A4",
+   "A6",
+   "A7",
+   "A9",
+   "A10",
+   "B3",
+   "B5",
+   "C2",
+   "C4"
+  ],
+  "runs_without_tool_call": [
+   "C5 rep 1",
+   "C5 rep 2",
+   "C5 rep 3"
+  ]
+ },
+ "notes": "## Context and limits of these numbers\n\n- Temperature 0 (config.yaml, auditor.model_openrouter). The S9 lab measures pass^k at 0.7; this set was not run at 0.7. At temperature 0 the runs still differ: the tool sequence changes between the 3 runs of 10 of the 23 cases (A3, A4, A6, A7, A9, A10, B3, B5, C2, C4; tool_metrics.json), and no case's result changes, so pass^3 equals pass^1. A run at 0.7 would likely show more variation; it was not measured.\n- Route: openrouter. The final run went through OpenRouter with the provider pinned to Groq (order [\"Groq\"], allow_fallbacks false), because the Groq free tier stops gpt-oss-120b at 200,000 tokens per day. Latency includes the OpenRouter hop: median 29.3 s, p90 56.1 s. Direct Groq latency, measured in S5 on the 5 requests: 19.0 to 31.0 s (agentic/results/s5_runs.json).\n- Provider: 12 of 306 generation ids, sampled with seed 0, were all served by Groq (agentic/results/eval_runs_provider_check.json).\n- Cost: real cost 0.075278 USD in total (OpenRouter usage), median 0.001296 USD per task at Groq list price.\n- Tuned on the test set: cases A2, A4 and C2 failed in the first run of this same set and were fixed afterwards (commit 7e5c329). Their results here are optimistic; measuring the fixes without that bias needs a held-out set.\n- B4 and B5 fail in all 3 runs, and the cause is the student's extraction. In B4 (dispersion removed from a noble-metal paper) the functional is read as a basis-set name, so G3 cannot run. In B5 (wB97X-D + D3) the D3 term is not extracted, so G5 cannot fire. This extraction limit is left unfixed on purpose.\n- Time budget: 240 s of wall time per request (config.yaml). The code checks it before each model call, so a call already running can overrun it (soft enforcement).\n- A7 rep 1 took 194.7 s, over the 120 s of the first design and within 240 s. One model call took 164.6 s of it (Langfuse trace 510298e4). OpenRouter's generation records for the run's 6 generation ids (saved in eval_runs.jsonl) give 1.9 s of generation time at Groq, so the wait was in the OpenRouter hop. No run went over 240 s. The check within_time_budget was added after the run and applied to the saved runs (score_rescored); no result changed.\n- Token budget: 20000 tokens per request, also checked before each model call, so the last call can go past it. 1 of 69 runs did (A4 rep 1; maximum 21910 tokens). No check of the evaluation measures it.\n- Next step, not done: a hard deadline capping each model call and each tool by the time left, and a token cap passed to each call.\n- Searches are counted when they run (within_search_budget, from the journal). A search refused by the 4-search budget leaves no line in the saved runs. TRACES.md shows one: request 3 asked for a 5th search and the policy refused it, so the budget was reached and held.\n- Code: the run started from commit d8e11b3 (30 Nov, 00:01). The two files edited while it ran (session.py, metrics.py) were reverted, and the MCP server each request starts imports neither.\n- First run, before the fixes (46 runs, k = 2): success 0.87 as measured, 0.783 re-scored with the fixed citation check (eval_summary_v1_as_measured.json, eval_summary_v1_rescored.json).\n\n"
 }

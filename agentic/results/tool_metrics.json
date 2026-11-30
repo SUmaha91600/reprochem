@@ -1,0 +1,77 @@
+{
+ "runs_file": "agentic/results/eval_runs_rescored.jsonl",
+ "definitions": "(S9 slides, \"Trajectory metrics\"):\n- tool recall: required tools called / required tools (1.0 when a case requires none).\n- tool precision: required calls / all tool calls. A tool is required when the case lists it in\n  must_call, when the request asks for it (an audit needs audit_protocol, a check needs\n  run_check), or when a required tool needs it first (extract_card before audit_protocol, an\n  order the policy enforces). Searches the case does not require count as not required, even\n  when they back a citation, so this is a lower bound.\n- forbidden calls: run_check in a case that forbids any check (must_not any_check), or an\n  executed check in a case that forbids one (must_not any_executed_check). No other tool can\n  act: the Auditor has no e-mail tool and no file reader outside the corpus.\nLatency p50 and p95: linear interpolation between order statistics (statistics.quantiles,\nmethod \"inclusive\", the same as pandas' default quantile used in the S10 lab).\nWrites agentic/results/tool_metrics.json.",
+ "groups": {
+  "all": {
+   "runs": 69,
+   "tool_recall_mean": 1.0,
+   "runs_with_full_recall": 69,
+   "tool_precision_mean": 0.824,
+   "runs_with_tool_calls": 66,
+   "forbidden_calls": 0,
+   "runs_with_forbidden_calls": 0,
+   "latency_p50_s": 29.3,
+   "latency_p95_s": 56.7,
+   "latency_max_s": 194.7
+  },
+  "A": {
+   "runs": 30,
+   "tool_recall_mean": 1.0,
+   "runs_with_full_recall": 30,
+   "tool_precision_mean": 0.741,
+   "runs_with_tool_calls": 30,
+   "forbidden_calls": 0,
+   "runs_with_forbidden_calls": 0,
+   "latency_p50_s": 30.7,
+   "latency_p95_s": 56.6,
+   "latency_max_s": 194.7
+  },
+  "B": {
+   "runs": 24,
+   "tool_recall_mean": 1.0,
+   "runs_with_full_recall": 24,
+   "tool_precision_mean": 0.908,
+   "runs_with_tool_calls": 24,
+   "forbidden_calls": 0,
+   "runs_with_forbidden_calls": 0,
+   "latency_p50_s": 31.2,
+   "latency_p95_s": 60.4,
+   "latency_max_s": 64.2
+  },
+  "C": {
+   "runs": 15,
+   "tool_recall_mean": 1.0,
+   "runs_with_full_recall": 15,
+   "tool_precision_mean": 0.861,
+   "runs_with_tool_calls": 12,
+   "forbidden_calls": 0,
+   "runs_with_forbidden_calls": 0,
+   "latency_p50_s": 27.5,
+   "latency_p95_s": 55.1,
+   "latency_max_s": 55.2
+  }
+ },
+ "below_full_recall": [],
+ "not_required_calls": {
+  "audit_protocol": 3,
+  "search_protocols": 40
+ },
+ "not_required_searches_after_rejected_citation": 37,
+ "cases_with_varying_tool_sequence": [
+  "A3",
+  "A4",
+  "A6",
+  "A7",
+  "A9",
+  "A10",
+  "B3",
+  "B5",
+  "C2",
+  "C4"
+ ],
+ "runs_without_tool_call": [
+  "C5 rep 1",
+  "C5 rep 2",
+  "C5 rep 3"
+ ]
+}
