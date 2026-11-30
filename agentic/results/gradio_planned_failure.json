@@ -1,0 +1,12 @@
+{
+ "scenario": "planned failure: the reviewer refuses the check",
+ "paper": "2111.04169",
+ "request": "Audit this protocol, propose a cited fix, and run a small PySCF check of the fixed protocol.",
+ "expect": "nothing runs; the agent does not ask again; it reports the fix without the check",
+ "approvals_shown": [
+  "**The agent asks to run a PySCF check.** CAM-B3LYP / def2-TZVP + D3BJ, charge 0, multiplicity 2, model system `O`. Approve?"
+ ],
+ "answer": "**Findings**  \n- **G1 – high** – charge not stated (card shows charge = NOT_FOUND). Evidence: “charge: NOT_FOUND in the card”.  \n- **G3 – medium** – no dispersion correction reported for CAM‑B3LYP. Evidence: “dispersion: NOT_FOUND in the card, and no D3/D4/VV10 term found in the text”.  \n- **G4 – medium** – LANL2defDZV lacks polarization functions. Evidence: “CAM‑B3LYP with the LANL2defDZV basis set”.  \n\n**Cited fixes**  \n- **G1 fix** – State the total charge of every computed species (e.g. “charge 0” for neutral molecules). Source: Bursch et al., Angew. Chem. Int. Ed. 61, e202205735 (2022).  \n- **G3 fix** – Add an explicit dispersion correction (e.g. D3(BJ) or D4) to CAM‑B3LYP, or switch to a functional with built‑in dispersion. Source: Bursch et al., Angew. Chem. Int. Ed. 61, e202205735 (2022).  \n- **G4 fix** – Replace LANL2defDZV with a polarized triple‑ζ basis such as **def2‑TZVP** (which also provides appropriate ECPs for Ir). Source: Bursch et al., Angew. Chem. Int. Ed. 61, e202205735 (2022).  \n\n**PySCF check** – The reviewer declined to run the small‑system test, so no computational check was performed.",
+ "cost_line": "Model: openai/gpt-oss-120b · 6 model calls · 4 tool calls · 12799 + 1165 tokens · 33.0 s · $0.00262 at list price (https://console.groq.com/docs/models, 2026-11-29); free tier: $0",
+ "seconds": 33.0
+}
