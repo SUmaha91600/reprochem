@@ -6,6 +6,10 @@ Run from the repository root (OpenCode reads `AGENTS.md` and `opencode.jsonc`):
 opencode
 ```
 
+Model: `openrouter/openai/gpt-oss-120b`, pinned to Groq in `opencode.jsonc` (the Auditor's evaluation route).
+Connect it once with `/connect` → OpenRouter, and paste the key into OpenCode's prompt, never into the chat or a
+file of the repository. OpenRouter is paid per token: its Activity page shows the cost and the provider of each call.
+
 ## First: the MCP server over stdio
 
 `opencode.jsonc` starts `server.py` as a local MCP server (stdio, read tools only). In OpenCode:

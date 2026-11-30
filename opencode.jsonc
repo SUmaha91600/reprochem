@@ -2,6 +2,16 @@
 // The last matching rule wins: broad rules first, exceptions after. Rules explained in AGENTS.md.
 {
   "$schema": "https://opencode.ai/config.json",
+  // Same model and provider as the Auditor's final evaluation: gpt-oss-120b through OpenRouter, pinned to
+  // Groq (https://opencode.ai/docs/providers/, Gateways). The key is set with /connect, never in this file.
+  "model": "openrouter/openai/gpt-oss-120b",
+  "providers": {
+    "openrouter": {
+      "models": {
+        "openai/gpt-oss-120b": { "body": { "provider": { "order": ["Groq"], "allow_fallbacks": false } } }
+      }
+    }
+  },
   // The ReproChem MCP server over stdio (https://opencode.ai/docs/mcp-servers/). Started without
   // --allow-write: a coding agent gets the read tools only, never run_check or compile_and_validate_job.
   "mcp": {
