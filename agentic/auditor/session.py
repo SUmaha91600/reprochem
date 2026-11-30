@@ -10,6 +10,7 @@ between start() and resume().
 """
 from __future__ import annotations
 
+import time
 import uuid
 
 from langgraph.types import Command
@@ -41,6 +42,7 @@ class Session:
                     "callbacks": [self.trace] + cloud,
                     "metadata": {"langfuse_tags": tags or ["auditor"]}}
         self._pending: dict | None = None
+        self._pending_at = 0   # journal length when the pending approval was asked
 
     def start(self) -> dict:
         """Run until the answer or the first approval request."""
@@ -53,7 +55,8 @@ class Session:
 
     def resume(self, approved: bool) -> dict:
         """Give the reviewer's decision on the pending check and continue."""
-        self.approvals.append({"request": self._pending, "approved": bool(approved)})
+        self.approvals.append({"request": self._pending, "approved": bool(approved), "after": self._pending_at,
+                               "at": time.time()})
         try:
             return self._step(self.app.invoke(Command(resume=bool(approved)), self.cfg))
         except Exception as err:                                           # noqa: BLE001
@@ -62,6 +65,7 @@ class Session:
     def _step(self, out: dict) -> dict:
         if out.get("__interrupt__"):
             self._pending = out["__interrupt__"][0].value
+            self._pending_at = len(self.run.journal.entries)
             return {"status": "needs_approval", "approval": self._pending}
         self.answer = out["messages"][-1].content or ""
         self.close()
@@ -90,5 +94,5 @@ class Session:
                 "langfuse_trace_id": next((getattr(h, "last_trace_id", None) for h in self.cfg["callbacks"][1:]), None), "fallback_used": any(m != primary for m in summary["models_used"]),
                 "trace": self.trace.events, "summary": summary,
                 "memory": {"cards": r.cards, "audits": r.audits, "searches": r.searches, "checks": r.checks,
-                           "journal": r.journal.entries, "reflections": r.reflections,
+                           "journal": r.journal.entries, "refusals": r.refusals, "reflections": r.reflections,
                            "model_calls": r.model_calls, "tokens": r.tokens}}

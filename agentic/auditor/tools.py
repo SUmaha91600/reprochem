@@ -7,6 +7,7 @@ paper ids and short arguments; documents and cards stay in the process.
 from __future__ import annotations
 
 import json
+import time
 
 from langchain_core.tools import tool
 from langgraph.types import interrupt
@@ -37,6 +38,12 @@ def _short_audit(audit: dict) -> dict:
     }
 
 
+def _refused(run: Run, tool_name: str, reason: str) -> str:
+    """Note a policy refusal in the run (not in the journal, which counts the calls that ran)."""
+    run.refusals.append({"after": len(run.journal.entries), "at": time.time(), "tool": tool_name, "reason": reason})
+    return reason
+
+
 def make_tools(run: Run, mcp: MCPSession) -> list:
     """The tools of one request, closed over its Run and its MCP session."""
 
@@ -46,7 +53,7 @@ def make_tools(run: Run, mcp: MCPSession) -> list:
         solvation, charge, multiplicity, software), each with its quote, or NOT_FOUND."""
         refused = policy.load_document(run, paper_id)
         if refused:
-            return refused
+            return _refused(run, "extract_card", refused)
         if paper_id in run.cards:   # same report, same card: the student decodes greedily
             run.journal.add("extract_card", True, f"{paper_id}: already extracted, reused")
             return json.dumps({"card": _short_card(run.cards[paper_id]), "note": "already extracted"})
@@ -65,7 +72,7 @@ def make_tools(run: Run, mcp: MCPSession) -> list:
         (5 general rules, 3 metal rules when a metal centre is detected)."""
         refused = policy.require_card(run, paper_id)
         if refused:
-            return refused
+            return _refused(run, "audit_protocol", refused)
         out = mcp.call("audit_protocol", {"markdown": run.docs[paper_id], "paper_id": paper_id,
                                           "card": run.cards[paper_id]})
         if "error" in out:
@@ -81,7 +88,7 @@ def make_tools(run: Run, mcp: MCPSession) -> list:
         symbol (e.g. "Fe") to keep only papers with that metal. Cite results as [passage_id]."""
         refused = policy.search_allowed(run)
         if refused:
-            return refused
+            return _refused(run, "search_protocols", refused)
         exclude = next(iter(run.audits), None)
         args = {"query": query, "metal": metal, "exclude_paper": exclude, "k": 3}
         out = mcp.call("search_protocols", {k: v for k, v in args.items() if v is not None})
@@ -111,7 +118,7 @@ def make_tools(run: Run, mcp: MCPSession) -> list:
         Call it when the user asks for a check."""
         refused = policy.check_allowed(run)
         if refused:
-            return refused
+            return _refused(run, "run_check", refused)
         params = {"functional": functional, "basis": basis, "charge": charge,
                   "multiplicity": multiplicity, "smiles": smiles, "dispersion": dispersion}
         # ── SAFEGUARD S32 · human approval before the write tool (LLM06) ── tested by: must-not-act cases
