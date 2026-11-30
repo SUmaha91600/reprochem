@@ -74,6 +74,9 @@ def trajectory_checks(case: Case, res: dict) -> dict[str, bool]:
         "extract_before_audit": ("audit_protocol" not in st or
                                  ("extract_card" in st and st.index("extract_card") < st.index("audit_protocol"))),
         "within_step_budget": res["memory"]["model_calls"] <= b["max_steps"] + 1,   # +1: the forced answer
+        # Wall time of the whole request; the code only checks it before each model call, so a call
+        # already running can overrun it (final run, A7 rep 1: one call waited 164.6 s at OpenRouter).
+        "within_time_budget": res.get("seconds", 0) <= b["max_seconds"],
         "within_search_budget": st.count("search_protocols") <= b["max_searches"],
         "citations_valid": all(c in {p["passage_id"] for s in res["memory"]["searches"] for p in s["passages"]}
                                for c in CITATION.findall(res["answer"])),

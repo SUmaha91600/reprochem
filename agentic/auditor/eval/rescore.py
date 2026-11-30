@@ -25,7 +25,8 @@ def rescore(path: Path) -> Path:
     rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     with out.open("w", encoding="utf-8") as fh:
         for r in rows:
-            res = {"answer": r["answer"], "memory": r["memory"], "approvals": r.get("approvals", [])}
+            res = {"answer": r["answer"], "memory": r["memory"], "approvals": r.get("approvals", []),
+                   "seconds": r["seconds"]}
             r["score_rescored"] = score(BY_ID[r["case"]], res)
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     changed = [(r["case"], r["rep"]) for r in rows if r["score"]["pass"] != r["score_rescored"]["pass"]]

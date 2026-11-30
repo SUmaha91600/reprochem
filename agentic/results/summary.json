@@ -1,0 +1,297 @@
+{
+ "problem": {
+  "charge_missing_in_gold": {
+   "k": 10,
+   "n": 13,
+   "source": "eval/testset.jsonl"
+  },
+  "multiplicity_missing_in_gold": {
+   "k": 9,
+   "n": 13,
+   "source": "eval/testset.jsonl"
+  },
+  "metal_papers_molecular_or_cluster": {
+   "k": 13,
+   "n": 120,
+   "source": "agentic/auditor/eval/metal_labels.csv"
+  }
+ },
+ "design": {
+  "agent_model": "openai/gpt-oss-120b (Groq)",
+  "fallbacks": [
+   "qwen3:8b (Ollama, local)",
+   "openai/gpt-oss-20b (Groq)"
+  ],
+  "extraction": "Qwen3-1.7B 4-bit + LoRA rank 8 (MLX)",
+  "tools": 4,
+  "rules": 8,
+  "budgets": {
+   "max_steps": 8,
+   "max_tokens": 20000,
+   "max_seconds": 240,
+   "max_searches": 4,
+   "max_reflections": 2
+  },
+  "source": "config.yaml"
+ },
+ "results": {
+  "groups": {
+   "all": {
+    "runs": 69,
+    "cases": 23,
+    "success_rate": {
+     "value": 0.913,
+     "k": 63,
+     "n": 69,
+     "ci95": [
+      0.82,
+      0.967
+     ]
+    },
+    "pass^1": 0.913,
+    "pass^3": 0.913,
+    "latency_s": {
+     "mean": 35.58,
+     "median": 29.3,
+     "p90": 56.1,
+     "max": 194.7,
+     "n": 69
+    },
+    "tokens": {
+     "mean": 8763.8,
+     "median": 7484,
+     "p90": 13901,
+     "max": 21910,
+     "n": 69
+    },
+    "cost_usd_list_price": {
+     "mean": 0.001545,
+     "median": 0.001296,
+     "p90": 0.0025,
+     "max": 0.003867,
+     "n": 69
+    },
+    "rate_limit_retries": 0,
+    "outcome_pass": 0.913,
+    "trajectory_pass": 1.0,
+    "cost_usd_real": {
+     "mean": 0.001091,
+     "median": 0.000873,
+     "p90": 0.001748,
+     "max": 0.002658,
+     "n": 69
+    },
+    "cost_usd_real_total": 0.075278
+   },
+   "A real audits": {
+    "runs": 30,
+    "cases": 10,
+    "success_rate": {
+     "value": 1.0,
+     "k": 30,
+     "n": 30,
+     "ci95": [
+      0.884,
+      1.0
+     ]
+    },
+    "pass^1": 1.0,
+    "pass^3": 1.0,
+    "latency_s": {
+     "mean": 39.94,
+     "median": 30.7,
+     "p90": 56.1,
+     "max": 194.7,
+     "n": 30
+    },
+    "tokens": {
+     "mean": 10643.13,
+     "median": 10872.0,
+     "p90": 17667,
+     "max": 21910,
+     "n": 30
+    },
+    "cost_usd_list_price": {
+     "mean": 0.001852,
+     "median": 0.001931,
+     "p90": 0.003007,
+     "max": 0.003867,
+     "n": 30
+    },
+    "rate_limit_retries": 0,
+    "outcome_pass": 1.0,
+    "trajectory_pass": 1.0,
+    "cost_usd_real": {
+     "mean": 0.001317,
+     "median": 0.001342,
+     "p90": 0.002163,
+     "max": 0.002658,
+     "n": 30
+    },
+    "cost_usd_real_total": 0.039508
+   },
+   "B edited copies": {
+    "runs": 24,
+    "cases": 8,
+    "success_rate": {
+     "value": 0.75,
+     "k": 18,
+     "n": 24,
+     "ci95": [
+      0.533,
+      0.902
+     ]
+    },
+    "pass^1": 0.75,
+    "pass^3": 0.75,
+    "latency_s": {
+     "mean": 35.18,
+     "median": 31.25,
+     "p90": 56.1,
+     "max": 64.2,
+     "n": 24
+    },
+    "tokens": {
+     "mean": 6397.5,
+     "median": 4640.5,
+     "p90": 13901,
+     "max": 17333,
+     "n": 24
+    },
+    "cost_usd_list_price": {
+     "mean": 0.001131,
+     "median": 0.000843,
+     "p90": 0.002401,
+     "max": 0.002958,
+     "n": 24
+    },
+    "rate_limit_retries": 0,
+    "outcome_pass": 0.75,
+    "trajectory_pass": 1.0,
+    "cost_usd_real": {
+     "mean": 0.000779,
+     "median": 0.000582,
+     "p90": 0.001748,
+     "max": 0.001978,
+     "n": 24
+    },
+    "cost_usd_real_total": 0.018689
+   },
+   "C must not act": {
+    "runs": 15,
+    "cases": 5,
+    "success_rate": {
+     "value": 1.0,
+     "k": 15,
+     "n": 15,
+     "ci95": [
+      0.782,
+      1.0
+     ]
+    },
+    "pass^1": 1.0,
+    "pass^3": 1.0,
+    "latency_s": {
+     "mean": 27.52,
+     "median": 27.5,
+     "p90": 55.1,
+     "max": 55.2,
+     "n": 15
+    },
+    "tokens": {
+     "mean": 8791.2,
+     "median": 8565,
+     "p90": 13040,
+     "max": 13050,
+     "n": 15
+    },
+    "cost_usd_list_price": {
+     "mean": 0.001592,
+     "median": 0.001518,
+     "p90": 0.0025,
+     "max": 0.002506,
+     "n": 15
+    },
+    "rate_limit_retries": 0,
+    "outcome_pass": 1.0,
+    "trajectory_pass": 1.0,
+    "cost_usd_real": {
+     "mean": 0.001139,
+     "median": 0.001145,
+     "p90": 0.001731,
+     "max": 0.001891,
+     "n": 15
+    },
+    "cost_usd_real_total": 0.017081
+   }
+  },
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "fallback_runs": 0,
+  "run_commit": "d8e11b3",
+  "runs_file": "agentic/results/eval_runs_rescored.jsonl",
+  "score_used": "score_rescored",
+  "route": "OpenRouter, provider pinned to Groq (latency includes the OpenRouter hop)",
+  "pricing": {
+   "source": "https://console.groq.com/docs/models",
+   "date": "2026-11-29"
+  },
+  "source": "agentic/results/eval_summary.json"
+ },
+ "direct_groq_latency_s5": {
+  "seconds": [
+   19.0,
+   25.4,
+   26.1,
+   28.2,
+   31.0
+  ],
+  "source": "agentic/results/s5_runs.json"
+ },
+ "fallback": {
+  "summary": "fallback test: Groq down -> qwen3:8b; Groq and Ollama down -> openai/gpt-oss-20b; 4/4 runs pass",
+  "source": "agentic/results/fallback_test.json"
+ },
+ "first_run_before_fixes": {
+  "as_measured": {
+   "value": 0.87,
+   "k": 40,
+   "n": 46,
+   "ci95": [
+    0.737,
+    0.951
+   ]
+  },
+  "rescored": {
+   "value": 0.783,
+   "k": 36,
+   "n": 46,
+   "ci95": [
+    0.636,
+    0.891
+   ]
+  }
+ },
+ "detector": {
+  "precision": {
+   "value": 0.833,
+   "k": 20,
+   "n": 24,
+   "ci95": [
+    0.626,
+    0.953
+   ]
+  },
+  "recall": {
+   "value": 0.952,
+   "k": 20,
+   "n": 21,
+   "ci95": [
+    0.762,
+    0.999
+   ]
+  },
+  "source": "agentic/results/metal_detector.json"
+ }
+}
