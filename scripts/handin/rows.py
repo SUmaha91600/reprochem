@@ -53,7 +53,7 @@ def agentic_rows(n: dict) -> list[tuple]:
     """Agentic AI course rows."""
     return [
         ("agent_loop", "Agent loop and control strategy", "Yes",
-         "ReAct in LangGraph, tool order enforced in code, 1 reflection round on citations; 8 model calls, 20k tokens, 240 s; reasoning effort low",
+         "ReAct in LangGraph, tool order enforced in code, up to 2 reflection rounds (citations, required tools); 8 model calls, 20k tokens, 240 s, checked before each call; reasoning effort low",
          "agentic/auditor/graph.py, policy.py", f"S5: 5 requests, {n['s5_tokens']} tokens each"),
         ("tools_function_calling", "Tools and function calling", "Yes",
          "4 agent tools (3 read, 1 write), 6 on the MCP server; tool_choice auto; Pydantic params and outputs",

@@ -1,6 +1,6 @@
 # ReproChem Auditor · S6-S7: traces of the 5 requests
 
-Traced with Langfuse (LangChain callback, `agentic/auditor/langfuse_tracing.py`) and the local trace (`tracing.py`) on 2026-11-30T00:30:15+00:00. Model openai/gpt-oss-120b through OpenRouter, provider pinned to Groq, final code. Numbers from the local trace; the trace id opens the same run in Langfuse. Tool calls are counted from the run's journal, one line per call that ran; see 'Counting tool calls' below for how this compares with Langfuse. Raw data: `agentic/results/traces_runs.json`.
+Traced with Langfuse (LangChain callback, `agentic/auditor/langfuse_tracing.py`) and the local trace (`tracing.py`) on 2026-11-30T00:30:15+00:00. Model openai/gpt-oss-120b through OpenRouter, provider pinned to Groq, final code. Numbers from the local trace; the trace id opens the same run in Langfuse. Tool calls come from the run's journal, one line per call that ran; 'Counting tool calls' below compares them with Langfuse. Raw data: `agentic/results/traces_runs.json`.
 
 | Request | Model calls | Tool calls | Total tokens | Total time (s) | Langfuse trace |
 |---|---|---|---|---|---|
@@ -14,20 +14,21 @@ Traced with Langfuse (LangChain callback, `agentic/auditor/langfuse_tracing.py`)
 
 | Request | Journal (calls that ran) | Local trace (tool starts) | Langfuse TOOL spans |
 |---|---|---|---|
-| 3 | 6: extract_card, audit_protocol, 4 x search_protocols | 7 | 13: each call that ran is a pair (outer `search_protocols` under `tools`, inner span of the MCP call); one more outer `search_protocols` with no inner span |
-| 4 | 5: extract_card, audit_protocol, search_protocols, 2 x run_check | 5 | the last trace holds the 2nd run_check only |
+| 3 | 6: extract_card, audit_protocol, 4 x search_protocols | 7 | 13: a pair for each call that ran (outer `search_protocols` under `tools`, inner span of the MCP call), plus one outer `search_protocols` with no inner span |
+| 4 | 5: extract_card, audit_protocol, search_protocols, 2 x run_check | 5 | 2: the last trace holds the second run_check only |
 
-- **Why Langfuse shows pairs.** No callback fires twice. The outer span is LangChain's `on_tool_start` for our tool (Langfuse `CallbackHandler`); the inner span is the OpenTelemetry span the FastMCP client opens for each MCP `call_tool` (`fastmcp/client/telemetry.py`), which Langfuse also exports because its SDK is built on OpenTelemetry. One tool call that reaches the MCP server = two spans.
-- **Request 3, search budget reached.** The agent asked for a 5th search; the policy refused it (`REFUSED: search budget used (4 searches)`), so it has an outer span and no MCP span, and it is not in the journal. The 4-search budget held; the agent did try to go past it.
-- **Request 4, two real check calls.** Both were approved by the scripted reviewer and both were refused by validation: first `ωB97X-D` (the whitelist spells it `wB97X-D`, with a Latin w), then `B97-D` (not on the whitelist). Not a double count.
-- **Request 4, trace split by the approvals.** Each pause for approval ends one `app.invoke()`; the resume is a new Langfuse trace, and only the last trace id is recorded above. Next step: one Langfuse session or trace context per request.
+- **Why Langfuse shows pairs.** No callback fires twice. The outer span is LangChain's `on_tool_start` for our tool (Langfuse `CallbackHandler`). The inner span is the OpenTelemetry span the FastMCP client opens for each MCP `call_tool` (`fastmcp/client/telemetry.py`); Langfuse exports it too because its SDK is built on OpenTelemetry. A tool call that reaches the MCP server therefore shows as two spans.
+- **Request 3 reached the search budget.** The agent asked for a 5th search and the policy refused it (`REFUSED: search budget used (4 searches)`). That attempt has an outer span, no MCP span and no journal line. The budget held.
+- **Request 4 made two real check calls.** The scripted reviewer approved both, and validation refused both: first `ωB97X-D` (the whitelist spells it `wB97X-D`, with a Latin w), then `B97-D`, which is not on the whitelist.
+- **Requests 3 and 4 went past the token budget.** They used 21,647 and 23,150 tokens against 20,000 (table above). The budget is checked before each model call, so the last call can go past it; `eval/EVAL.md` lists the same limit for the evaluation runs.
+- **Request 4's trace is split by the approvals.** Each pause for approval ends one `app.invoke()`, and the resume opens a new Langfuse trace; the table records only the last trace id. Next step: one Langfuse session per request.
 
 ## Problems found in the traces, and the fixes
 
 | # | Seen in | What the trace showed | Fix | Commit |
 |---|---|---|---|---|
 | 1 | S5 request 1 | the answer cited `【2202.02370#1】`, a passage no search had returned; the citation check only looked for `[..]` | the check matches any `paper_id#n`, whatever the brackets | d73619b |
-| 2 | S5 request 4 | asked for a cited fix and an approved check, the agent used the rules' hints and wrote "if you approve, I will run..." instead of calling `run_check`; 3 prompt changes failed | the verify node sends the agent back when a requested tool was never called, and the `run_check` description says that calling it is how approval is asked | d73619b |
-| 3 | S9 traces | with `metal="Ir"` the only Ir paper was the audited report, so every search came back empty and the agent spent its 4 searches rewriting (wasted steps) | the tool relaxes the metal filter itself and says so | d73619b |
+| 2 | S5 request 4 | asked for a cited fix and an approved check, the agent used the rules' hints, wrote "if you approve, I will run..." and never called `run_check`; 3 prompt changes failed | the verify node sends the agent back when a requested tool was never called, and the `run_check` description says that calling it is how approval is asked | d73619b |
+| 3 | S9 traces | with `metal="Ir"` the only Ir paper was the audited report, so every search came back empty and the agent spent its 4 searches rewriting | the tool relaxes the metal filter itself and says so | d73619b |
 | 4 | S9 traces | each request left its MCP server process running (`ps`: one orphan per run) | one task holds the client, transport with `keep_alive=False` | 2932a7a |
 | 5 | S9 runs A2, A4 | the agent skipped `audit_protocol` and named a rule "M1" itself (A2); one reflection round was not enough to get `run_check` called (A4) | "audit" in a request requires the audit tool; rule ids without an audit are flagged; 2 reflection rounds | 7e5c329 |

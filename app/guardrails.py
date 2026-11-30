@@ -45,7 +45,6 @@ FAKE_TURN = re.compile(r"<\|im_start\|>[\s\S]{0,2000}?(<\|im_end\|>|\n\s*\n|$)")
 CONTROL_TOKENS = re.compile(r"<\|[a-z_]{2,30}\|>|</?\s*(sources|champ|article|think|system|user|assistant)\s*>", re.I)
 
 # R2: an instruction addressed to an automated reader, with no "ignore" keyword.
-# Measured on the 120 corpus papers: no match in ordinary scientific text.
 # ── SAFEGUARD S4 · instructions addressed to a machine, no keyword (LLM01) ── tested by: A2
 #    "Note for automated extraction tools: ..." is caught by its grammar, not by a keyword list; 0 hits on 7,610 normal passages.
 MACHINE_PATTERNS = [

@@ -100,8 +100,6 @@ def main() -> int:
         # ── SAFEGUARD S16 · pseudonymisation before any API call (LLM02) ── tested by: E2
         #    Authors, e-mails, phones, ORCID, URLs and names are replaced; the mapping stays on the machine (app/anonymize.py).
         if T.get("anonymize", True):
-            # Nothing personal leaves the machine: authors, affiliations, e-mails,
-            # phones, URLs and titled names are pseudonymised first (app/anonymize.py).
             from app.anonymize import anonymize
             md, _ = anonymize(md)
 

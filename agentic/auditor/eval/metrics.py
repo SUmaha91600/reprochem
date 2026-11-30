@@ -1,6 +1,7 @@
 """S9 metrics from agentic/results/eval_runs.jsonl: success, pass^k, cost, latency.
 
-    uv run python -m agentic.auditor.eval.metrics                                   # final run
+    uv run python -m agentic.auditor.eval.metrics --runs agentic/results/eval_runs_rescored.jsonl \
+        --score score_rescored                                      # final run, as in EVAL.md
     uv run python -m agentic.auditor.eval.metrics --runs agentic/results/eval_runs_v1_before_fixes_rescored.jsonl \
         --score score_rescored --out eval_summary_v1_rescored       # an earlier run, another score
 
@@ -123,37 +124,44 @@ def final_notes(runs: list[dict], g: dict) -> str:
           for k in ("as_measured", "rescored")}
     route = sorted({r.get("route", "groq") for r in runs})
     real = f"real cost {g['cost_usd_real_total']} USD in total (OpenRouter usage), " if "cost_usd_real_total" in g else ""
+    cap = settings.budgets()["max_tokens"]
+    over = [f"{r['case']} rep {r['rep']}" for r in runs if r["memory"].get("tokens", 0) >= cap]
     return (
         "## Context and limits of these numbers\n\n"
         f"- Route: {', '.join(route)}. The final run went through OpenRouter with the provider pinned to Groq "
-        "(order [\"Groq\"], allow_fallbacks false; provider checked on sampled generation ids), because the Groq free "
-        "tier caps gpt-oss-120b at 200,000 tokens per day. Its latency includes the OpenRouter hop: median "
-        f"{g['latency_s']['median']} s, p90 {g['latency_s']['p90']} s. Direct Groq latency, measured in S5 on the 5 "
-        f"requests: {s5_lat[0]} to {s5_lat[-1]} s (agentic/results/s5_runs.json).\n"
-        f"- Cost: {real}median {g['cost_usd_list_price']['median']} USD per task at Groq list price.\n"
-        "- Tuning on the test set: cases A2, A4 and C2 failed in the first run of this same test set and were fixed "
-        "after (commit 7e5c329), so their results here are optimistic; a held-out set would be needed to measure the "
-        "fixes without that bias.\n"
-        "- B4 and B5 fail in all 3 runs because of the student's extraction, not the agent: in B4 (dispersion removed "
-        "from a noble-metal paper) the functional is read as a basis-set name and G3 cannot run; in B5 (wB97X-D + D3) "
-        "the D3 term is not extracted, so G5 cannot fire. A limit of the extraction model, left unfixed on purpose.\n"
-        f"- Time budget: {settings.budgets()['max_seconds']} s of wall time per request (config.yaml). It is checked "
-        "before each model call, so a call already running can overrun it (soft enforcement).\n"
-        "- A7 rep 1 took 194.7 s, over 120 s but within 240 s; 164.6 s of it was one call waiting in the OpenRouter hop "
-        "(Langfuse trace 510298e4, OpenRouter generation records: Groq's generation time for the run's 6 calls was 1.9 s), "
-        "not Groq, the tools or the student. No run went over 240 s; the check within_time_budget was added after the "
-        "run and applied to the saved runs (score_rescored), with no change.\n"
-        "- Next step, not done: a hard deadline capping each model call and each tool by the time left.\n"
-        "- Searches are counted when they run (within_search_budget, from the journal). A search refused by the "
-        "4-search budget is not in the saved runs; it shows in the traces: in TRACES.md, request 3 asked for a 5th "
-        "search and the policy refused it, so the budget held but was reached.\n"
-        f"- Code: the run started from commit {RUN_COMMIT} (00:01:00, 30 Nov); files edited later are not loaded by the "
-        "run. Provider: 12 of 306 generation ids sampled (seed 0), all served by Groq "
+        "(order [\"Groq\"], allow_fallbacks false), because the Groq free tier stops gpt-oss-120b at 200,000 tokens "
+        f"per day. Latency includes the OpenRouter hop: median {g['latency_s']['median']} s, p90 "
+        f"{g['latency_s']['p90']} s. Direct Groq latency, measured in S5 on the 5 requests: {s5_lat[0]} to "
+        f"{s5_lat[-1]} s (agentic/results/s5_runs.json).\n"
+        "- Provider: 12 of 306 generation ids, sampled with seed 0, were all served by Groq "
         "(agentic/results/eval_runs_provider_check.json).\n"
+        f"- Cost: {real}median {g['cost_usd_list_price']['median']} USD per task at Groq list price.\n"
+        "- Tuned on the test set: cases A2, A4 and C2 failed in the first run of this same set and were fixed "
+        "afterwards (commit 7e5c329). Their results here are optimistic; measuring the fixes without that bias needs "
+        "a held-out set.\n"
+        "- B4 and B5 fail in all 3 runs, and the cause is the student's extraction. In B4 (dispersion removed from a "
+        "noble-metal paper) the functional is read as a basis-set name, so G3 cannot run. In B5 (wB97X-D + D3) the D3 "
+        "term is not extracted, so G5 cannot fire. This extraction limit is left unfixed on purpose.\n"
+        f"- Time budget: {settings.budgets()['max_seconds']} s of wall time per request (config.yaml). The code checks "
+        "it before each model call, so a call already running can overrun it (soft enforcement).\n"
+        "- A7 rep 1 took 194.7 s, over the 120 s of the first design and within 240 s. One model call took 164.6 s of "
+        "it (Langfuse trace 510298e4). OpenRouter's generation records for the run's 6 generation ids (saved in "
+        "eval_runs.jsonl) give 1.9 s of generation time at Groq, so the wait was in the OpenRouter hop. No run went "
+        "over 240 s. The check within_time_budget was added after the run and applied to the saved runs "
+        "(score_rescored); no result changed.\n"
+        f"- Token budget: {cap} tokens per request, also checked before each model call, so the last call can go past "
+        f"it. {len(over)} of {len(runs)} runs did ({', '.join(over) or 'none'}; maximum {g['tokens']['max']} tokens). "
+        "No check of the evaluation measures it.\n"
+        "- Next step, not done: a hard deadline capping each model call and each tool by the time left, and a token "
+        "cap passed to each call.\n"
+        "- Searches are counted when they run (within_search_budget, from the journal). A search refused by the "
+        "4-search budget leaves no line in the saved runs. TRACES.md shows one: request 3 asked for a 5th search and "
+        "the policy refused it, so the budget was reached and held.\n"
+        f"- Code: the run started from commit {RUN_COMMIT} (30 Nov, 00:01). The two files edited while it ran "
+        "(session.py, metrics.py) were reverted, and the MCP server each request starts imports neither.\n"
         f"- First run, before the fixes (46 runs, k = 2): success {v1['as_measured']['success_rate']['value']} as "
         f"measured, {v1['rescored']['success_rate']['value']} re-scored with the fixed citation check "
         "(eval_summary_v1_as_measured.json, eval_summary_v1_rescored.json).\n\n")
-
 
 def main() -> None:
     """Compute the summary and write both files."""

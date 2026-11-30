@@ -289,7 +289,6 @@ def extract(retriever: Retriever, paper_id: str, mode: str = "rerank") -> Method
         card[field] = parse_field(_json_block(text), hits,
                                   abstain_threshold(getattr(retriever, "last_mode", mode))).model_dump()
     if injections:
-        # feeds docs/red_team_log.md: every attempt seen in production is logged
         # ── SAFEGUARD S21 · audit log of injection attempts (LLM01) ── tested by: docs/injections.log
         #    Every neutralised attempt is written with its paper id, for review.
         with open(os.path.join(ROOT, "docs", "injections.log"), "a") as fh:

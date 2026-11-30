@@ -162,8 +162,7 @@ def to_markdown(pdf_path: Path, md_path: Path) -> bool:
 
 # ------------------------------------------------------------ collection
 def collect(args, already: list[Paper]) -> list[Paper]:
-    # `--n` is a total target, `--add` a number to add. The latter reads more
-    # naturally when topping up an existing corpus.
+    # `--n` is a total target; `--add` tops up an existing corpus.
     target = len(already) + args.add if args.add else args.n
     out_dir = ROOT / args.out
     (out_dir / "pdf").mkdir(parents=True, exist_ok=True)
