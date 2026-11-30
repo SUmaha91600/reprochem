@@ -47,11 +47,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("request")
     ap.add_argument("--approve", action="store_true", help="approve every run_check without asking")
+    ap.add_argument("--html", help="also write the run's HTML report (graph and steps) to this file")
     args = ap.parse_args()
     approver = (lambda _p: True) if args.approve else ask_on_terminal
     res = run_request(args.request, approver)
     print("\n" + res["answer"])
     print("\n", json.dumps(res["summary"]), f"{res['seconds']} s")
+    if args.html:
+        from agentic.auditor.inspector.report import from_result, render
+        with open(args.html, "w", encoding="utf-8") as fh:
+            fh.write(render(from_result(res), page=True))
+        print(f"report: {args.html}")
 
 
 if __name__ == "__main__":

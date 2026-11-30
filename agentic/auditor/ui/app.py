@@ -9,9 +9,11 @@ Approve / Refuse buttons. A report ticked "private" is read by the local models 
 from __future__ import annotations
 
 import hashlib
+import tempfile
 
 import gradio as gr
 
+from agentic.auditor.inspector.report import from_result, render
 from agentic.auditor.session import Session
 from agentic.auditor.ui.views import cost_line, findings_table, metal_papers
 
@@ -41,7 +43,7 @@ def start(paper: str, upload: str | None, private: bool, request: str):
 def decide(s: Session | None, approved: bool):
     """Pass the reviewer's decision to the paused request."""
     if s is None:
-        return "No request waiting.", "", "", gr.update(visible=False), None
+        return "No request waiting.", "", "", gr.update(visible=False), None, "", None
     return _show(s, s.resume(approved))
 
 
@@ -62,9 +64,19 @@ def _show(s: Session, step: dict):
         text = (f"**The agent asks to run a PySCF check.** {a['functional']} / {a['basis']}"
                 f"{' + ' + a['dispersion'] if a.get('dispersion') else ''}, charge {a['charge']}, "
                 f"multiplicity {a['multiplicity']}, model system `{a['smiles']}`. Approve?")
-        return text, "", "", gr.update(visible=True), s
+        return text, "", "", gr.update(visible=True), s, render(from_result(s.result(), pending=a), "Run so far"), None
     res = s.result()
-    return res["answer"], findings_table(res), cost_line(res), gr.update(visible=False), None
+    return (res["answer"], findings_table(res), cost_line(res), gr.update(visible=False), None,
+            render(from_result(res), "Steps of this run"), _report_file(res))
+
+
+def _report_file(res: dict) -> str | None:
+    """The run's HTML report as a file to download; none for a private report (it would hold its quotes)."""
+    if res.get("private"):
+        return None
+    with tempfile.NamedTemporaryFile("w", suffix=".html", prefix="reprochem-run-", delete=False, encoding="utf-8") as fh:
+        fh.write(render(from_result(res), "ReproChem run", page=True))
+    return fh.name
 
 
 def build() -> gr.Blocks:
@@ -84,8 +96,10 @@ def build() -> gr.Blocks:
         answer = gr.Markdown()
         table = gr.Markdown()
         cost = gr.Markdown()
+        steps = gr.HTML()                                   # the graph of the steps, rebuilt for each run
+        report = gr.File(label="Run report (HTML)", interactive=False)
         state = gr.State(None)
-        outs = [answer, table, cost, approval, state]
+        outs = [answer, table, cost, approval, state, steps, report]
         go.click(start, [paper, upload, private, request], outs, api_name="start")
         yes.click(approve, [state], outs, api_name="approve")
         no.click(refuse, [state], outs, api_name="refuse")

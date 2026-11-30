@@ -6,6 +6,7 @@
 GET  /api/papers                    corpus reports (metal-centred first)
 GET  /api/runs                      run history, newest first
 GET  /api/runs/<id>                 one run: record, method card, findings, graph
+GET  /api/runs/<id>/report.html     the run as a static HTML report (graph and steps)
 POST /api/analyses                  {paper_id | upload:{name, data_base64}, private} -> starts extract + audit
 POST /api/runs/<id>/follow-up       {actions: ["fixes", "check"], question} -> starts the agent
 POST /api/runs/<id>/approval        {approved: true | false} -> answers the pending PySCF check
@@ -24,13 +25,13 @@ from urllib.parse import urlparse
 
 from agentic.auditor import settings
 
-from . import timeline
+from . import report, timeline
 from .jobs import Runner
 from .store import Store
 
 WEB = Path(__file__).with_name("web")
 MAX_BODY = 15 * 1024 * 1024
-RUN_PATH = re.compile(r"^/api/runs/([A-Za-z0-9-]{1,40})(?:/(follow-up|approval))?$")
+RUN_PATH = re.compile(r"^/api/runs/([A-Za-z0-9-]{1,40})(?:/(follow-up|approval|report\.html))?$")
 
 
 def papers() -> list[dict]:
@@ -93,6 +94,11 @@ class Handler(BaseHTTPRequestHandler):
             if u == "/api/runs":
                 return self._json(self.runner.store.history())
             m = RUN_PATH.match(u)
+            if m and m.group(2) == "report.html":
+                rec = self.runner.view(m.group(1))
+                if not rec:
+                    return self._json({"error": "no such run"}, 404)
+                return self._send(200, report.render(rec, page=True).encode(), "text/html; charset=utf-8")
             if m and not m.group(2):
                 rec = self.runner.view(m.group(1))
                 return self._json(run_view(rec)) if rec else self._json({"error": "no such run"}, 404)

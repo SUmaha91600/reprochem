@@ -16,6 +16,16 @@ uv run python -m agentic.auditor.inspector.server        # http://127.0.0.1:8770
 
 Click a node to see its evidence: the card with its quotes, each finding with its source, the passages a search returned (marked *cited* when the answer cites them, *consulted* otherwise), the check's parameters and result, the answer.
 
+## HTML report of a run
+
+`report.py` renders any run as one static HTML file: the graph (SVG, laid out from the run's own steps, so it changes with every run) and the list of steps with their evidence. No script, no external file.
+
+| Where | How |
+|---|---|
+| Gradio (`agentic/auditor/ui/app.py`) | under the answer, and while a check waits for approval; plus a download (not for a private report) |
+| this inspector | *Download report* in a run's header (`/api/runs/<id>/report.html`) |
+| command line | `uv run python -m agentic.auditor.runner --html run.html "..."`, or `python -m agentic.auditor.inspector.report --trace 4 -o run4.html` for a traced request |
+
 ## What it keeps
 
 | Run | Where |
@@ -32,6 +42,7 @@ Click a node to see its evidence: the card with its quotes, each finding with it
 | `jobs.py` | analysis, follow-up, approvals, upload conversion |
 | `store.py` | run records and the history list |
 | `timeline.py` | run record → graph nodes and edges |
+| `report.py`, `report_svg.py` | the static HTML report and its SVG graph |
 | `web/` | the page: plain ES modules, no build step; React and React Flow are bundled in `web/vendor.js` (licences in `web/VENDOR_LICENSES.txt`) |
 
 Tests: `uv run --with pytest pytest agentic/auditor/tests/test_inspector.py -q` (fake extraction, audit and agent; no model, no network).

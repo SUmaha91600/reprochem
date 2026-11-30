@@ -46,5 +46,6 @@ S1 to S21 protect the extraction app; S22 to S34 were added with the ReproChem A
 | S35 | a private report's run is never written to disk | LLM02 | `agentic/auditor/inspector/store.py` | `test_private_runs_never_reach_disk` | The run inspector saves public runs to `data/inspector/`; a private report's card quotes and findings stay in the server's memory. |
 | S36 | bounded uploads of known formats only | LLM10 | `agentic/auditor/inspector/jobs.py` | `test_uploads_are_bounded_and_typed` | Above 10 MB or with an extension `app/ingest.py` does not convert, an upload is refused before parsing. |
 | S37 | the inspector serves only its own folder, on the laptop only | LLM10 | `agentic/auditor/inspector/server.py` | `test_server_serves_api_and_refuses_paths_outside_web` | Bound to 127.0.0.1; static paths are resolved and must stay under `web/`. |
+| S38 | the run report escapes every text it shows | LLM05 | `agentic/auditor/inspector/report.py` | `test_report_escapes_text` | The answer, quotes and passages come from a model or a document; `html.escape` keeps a `<script>` in them inert, in Gradio and in the downloaded file. |
 
 Known limit: keyword stuffing (attack B2) can push the real passage out of BM25's top 3; no safeguard stops it yet. Possible fix: remove near-duplicate passages and flag a passage scoring far above the others.

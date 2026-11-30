@@ -149,3 +149,27 @@ def test_server_serves_api_and_refuses_paths_outside_web(runner):
             assert err.value.code == 404
     finally:
         httpd.shutdown()
+
+
+def test_report_draws_every_step_of_a_traced_run():
+    from agentic.auditor.inspector import report
+    rec = store.load_recorded(store.RECORDED)[3]
+    html = report.render(rec, page=True)
+    assert html.startswith("<!doctype html>") and html.count('<a href="#rc-s') == 11 and "<script" not in html
+
+
+def test_report_escapes_text():
+    from agentic.auditor.inspector import report
+    rec = {"journal": [{"n": 1, "step": "verify", "ok": True, "detail": "citations ok"}],
+           "answer": "**Fix** <script>alert(1)</script> [2604.17536#13]", "request": "<img src=x onerror=alert(1)>"}
+    html = report.render(rec)
+    assert "<script>alert" not in html and "&lt;script&gt;" in html and "<img" not in html
+
+
+def test_report_shows_a_pending_check_from_a_session_result():
+    from agentic.auditor.inspector import report
+    s = FakeSession("Audit report 2111.04169.")
+    step = s.start()
+    rec = report.from_result({"answer": "", "approvals": [], "memory": {"journal": s.run.journal.entries,
+                              "searches": s.run.searches, "refusals": s.run.refusals}}, pending=step["approval"])
+    assert timeline.build(rec)["nodes"][-1]["caption"] == "wB97X-D · waiting"
