@@ -219,7 +219,7 @@ One terminal per line. Each page loads its own copy of the local student on its 
 one extraction at a time on a 16 GB Mac and do a first one in each page before the audience arrives.
 
 ```bash
-uv sync --extra agents --extra chem --extra train --extra docs
+uv sync --extra agents --extra chem --extra train --extra docs --extra convert   # convert: PDF uploads (pymupdf4llm)
 REPROCHEM_AUDITOR_ROUTE=openrouter uv run python -m agentic.auditor.ui.app              # Gradio, http://127.0.0.1:7860 (port fixed in app.py)
 REPROCHEM_AUDITOR_ROUTE=openrouter uv run python -m agentic.auditor.inspector.server    # run inspector, http://127.0.0.1:8770
 uv run python server.py --http --allow-write                                            # optional: MCP server for n8n, 127.0.0.1:18766/mcp
