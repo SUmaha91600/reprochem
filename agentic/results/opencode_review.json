@@ -1,0 +1,38 @@
+{
+ "session": "S8, lab step 9: OpenCode on our repository",
+ "date": "2026-11-30",
+ "source": "review notes of Mahadevan Sutharsan, who ran OpenCode and reviewed every change; commit and test count checked in git",
+ "opencode_version": "1.19.6",
+ "model": "openrouter/openai/gpt-oss-120b",
+ "provider_pinned_in_config": "Groq (opencode.jsonc, allow_fallbacks false)",
+ "provider_verified": false,
+ "provider_note": "the generation ids of the OpenCode calls were not checked, so the provider that served them is not verified",
+ "cost": {
+  "session_usd_opencode_counter": 0.02,
+  "session_context_tokens_opencode_counter": 26626,
+  "openrouter_tokens_opencode_app": "354K, including earlier failed attempts",
+  "note": "two counters, two scopes; no other figure measured"
+ },
+ "mcp_check": "opencode mcp list: reprochem connected (uv run python server.py, read tools only)",
+ "init": {
+  "result": "rejected",
+  "what_happened": "/init rewrote AGENTS.md completely and replaced the 8 project rules with its own text",
+  "action": "original restored with git checkout; git diff HEAD -- AGENTS.md is empty"
+ },
+ "plan": {"steps": 6, "change_by_reviewer": "use pytest.mark.parametrize for the five cases"},
+ "build": {
+  "steps": "read agentic/auditor/check.py, then asked approval and wrote agentic/auditor/tests/test_check.py",
+  "edits_approved": 1,
+  "edits_refused": "none reported"
+ },
+ "tests": "uv run --with pytest pytest agentic/auditor/tests -q: 29 passed (24 before, plus the 5 parametrised cases)",
+ "review": {
+  "only_task_file_changed": true,
+  "expected_values_match_prompt": true,
+  "imports": "pytest and agentic.auditor.check only; no model, no network",
+  "tests_weakened": false,
+  "remark": "the new file has no module docstring (AGENTS.md rule 4), and the commit message carries no review notes; both left as they are, the notes are in this file"
+ },
+ "commit": "c32408a",
+ "summary": "OpenCode run on 30 Nov (gpt-oss-120b via OpenRouter, $0.02 by OpenCode's counter): /init rejected (it replaced the 8 rules), test_check.py accepted after review, 29 tests pass (commit c32408a)"
+}

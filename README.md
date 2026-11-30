@@ -120,7 +120,7 @@ from the reports in `eval/`, and in `eval/benchmark.txt`. Figures:
 
 Claude (Cowork) was the distillation teacher and helped write the Generative AI
 course code; Claude Code wrote most of the Auditor and ran its measurements;
-OpenCode is configured for S8. What each one did and how we checked it:
+OpenCode wrote one reviewed test for S8 (its `/init` rewrite of AGENTS.md was rejected). What each one did and how we checked it:
 [AI_USE.md](AI_USE.md). Every team member can explain any line of this
 repository, including the lines an assistant wrote.
 
@@ -164,7 +164,7 @@ B4 and B5, where the student misses the setting the rule needs. Limits: `agentic
 | S6 | `agentic/auditor/AGENT_SHEET.md` |
 | S6-S7 | `agentic/auditor/langfuse_tracing.py`, `agentic/auditor/TRACES.md` |
 | S7 | `agentic/auditor/n8n/reprochem_audit_approval.json` |
-| S8 | `AGENTS.md`, `opencode.jsonc`, `agentic/auditor/OPENCODE_TASK.md` |
+| S8 | `AGENTS.md`, `opencode.jsonc`, `agentic/auditor/OPENCODE_TASK.md`, `agentic/auditor/tests/test_check.py`, `agentic/results/opencode_review.json` |
 | S9 | `agentic/auditor/eval/` (test set, checks, pass^k), `agentic/auditor/SAFETY_PLAN.md` |
 | S10 | `agentic/auditor/ui/app.py`, `agentic/auditor/LAUNCH_CHECKLIST.md` |
 

@@ -38,3 +38,7 @@ and without `UV_PROJECT_ENVIRONMENT` uv falls back to the repository's old `.ven
 - [ ] The test imports only `agentic.auditor.check`, needs no model, no network, no PySCF run.
 - [ ] `uv run --with pytest pytest agentic/auditor/tests -q` passes.
 - [ ] Commit by a person: `S8: OpenCode test for check.normalise (reviewed)`, with the review notes in the message.
+
+## Result (30 Nov)
+
+Run by Mahadevan Sutharsan with OpenCode 1.19.6. `/init` rewrote `AGENTS.md` and replaced the 8 rules: rejected, file restored. The plan (6 steps) was changed to use `pytest.mark.parametrize`; the one edit, `agentic/auditor/tests/test_check.py`, passed the first four checks above. 29 tests pass. Commit c32408a; its message carries no review notes, which are in the result file instead. Details: `agentic/results/opencode_review.json`.

@@ -77,7 +77,7 @@ def agentic_rows(n: dict) -> list[tuple]:
          "agentic/auditor/n8n/reprochem_audit_approval.json", n["n8n_result"]),
         ("coding_agent", "Coding agent", "Yes", "OpenCode with AGENTS.md and opencode.jsonc (read .env denied, push denied, tests allowed)",
          "AGENTS.md, opencode.jsonc, agentic/auditor/OPENCODE_TASK.md",
-         f"MCP server over stdio declared for OpenCode, read tools only (checked with an MCP client); {n['opencode_result']}"),
+         f"MCP server over stdio, read tools only (opencode mcp list: connected); {n['opencode_result']}"),
         ("agent_evaluation", "Agent evaluation", "Yes",
          f"{n['cases']} cases in 3 categories (5 must-not-act), {n['runs']} runs (k = 3) at temperature 0, outcome and trajectory checks; tool recall, tool precision, forbidden calls",
          "agentic/auditor/eval/, agentic/results/eval_summary.json",
