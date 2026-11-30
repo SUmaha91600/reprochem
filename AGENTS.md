@@ -22,7 +22,8 @@ ReproChem extracts the 7 settings of a computational chemistry calculation from 
 uv sync --extra agents --extra chem --extra train --extra docs   # uv only, never pip
 uv run --with pytest pytest agentic/auditor/tests -q             # unit tests, no model, no network (~10 s)
 uv run python scripts/security_eval.py                           # the 20 attacks of the extraction app, no model
-uv run python -m agentic.auditor.eval.metrics                    # recompute the S9 tables from saved runs
+uv run python -m agentic.auditor.eval.metrics --runs agentic/results/eval_runs_rescored.jsonl \
+    --score score_rescored                                       # recompute EVAL.md from the saved runs, no model
 ```
 
 The agent runs (`agentic/auditor/run_requests.py`, `python -m agentic.auditor.eval.run_eval`) call Groq and the local student: run them only when asked, they use the free-tier quota.
