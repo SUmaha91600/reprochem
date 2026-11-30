@@ -183,6 +183,10 @@ def final_notes(runs: list[dict], g: dict) -> str:
         "the policy refused it, so the budget was reached and held.\n"
         f"- Code: the run started from commit {RUN_COMMIT} (30 Nov, 00:01). The two files edited while it ran "
         "(session.py, metrics.py) were reverted, and the MCP server each request starts imports neither.\n"
+        "- Privacy gap found on 30 Nov, after this run: the Langfuse callback received the card quotes of a private "
+        "report. Fixed in commit a490a8e (SAFEGUARD S34, session.py); live check in "
+        "agentic/results/langfuse_private_test.json. The 69 runs audited public corpus papers only (run_eval.py marks "
+        "no report private), and the fix changes nothing for a public report, so these numbers are unchanged.\n"
         f"- First run, before the fixes (46 runs, k = 2): success {v1['as_measured']['success_rate']['value']} as "
         f"measured, {v1['rescored']['success_rate']['value']} re-scored with the fixed citation check "
         "(eval_summary_v1_as_measured.json, eval_summary_v1_rescored.json).\n\n")

@@ -21,7 +21,7 @@ Status on 30 November 2026. "Done" means a test or a run checked it, and its out
 | 15 | Known limits written down | done | `SAFETY_PLAN.md` section 5, `eval/EVAL.md`, `docs/TECHNICAL_GUIDE.md` section 6, `ui/RED_TEAM_LOG.md` |
 | 16 | Interface tested live, with attacks | done | `ui/RED_TEAM_LOG.md`, `agentic/results/gradio_live_test.json`: injected report neutralised, private report kept local. The agent replaced a 36-atom molecule by water on its own and said nothing, so the size gate was not reached live |
 | 17 | Demo route chosen | done | `REPROCHEM_AUDITOR_ROUTE=openrouter` (same model, provider Groq): rehearsals use up the free tier's 200,000 tokens per day |
-| 18 | Logs hold no report text | **partly** | The app keeps no request log. The local trace (`tracing.py`) stores model, tokens, seconds and tool names, no text. Langfuse receives what the agent model sees, card quotes of up to 200 characters included, and `session.py` attaches it for a private report too |
+| 18 | Logs hold no private report text | done | The app keeps no request log. The local trace (`tracing.py`) stores model, tokens, seconds and tool names, no text. Langfuse receives what the agent model sees, card quotes included, so it is off for a private report: gap found on 30 Nov, fixed in commit a490a8e (S34). Live check: 0 Langfuse observations for a private audit (`agentic/results/langfuse_private_test.json`). The 69 evaluated runs used public papers only; their numbers are unchanged |
 | 19 | HTTP API (`POST /ask`, S10 lab step 6) | **not done** | Clients reach the agent through Gradio and the MCP server only |
 
 ## Before a real customer
@@ -31,5 +31,4 @@ Status on 30 November 2026. "Done" means a test or a run checked it, and its out
 - Dispersion in the PySCF check on Linux (`pyscf-dispersion` has no macOS arm64 wheel).
 - A parity check of charge and multiplicity in `run_check`, and a rule that the agent states any change of the user's molecule (`ui/RED_TEAM_LOG.md`).
 - A faster local fallback, or a local GPU, for private reports.
-- No Langfuse callback for a private report, and quotes redacted before any trace leaves the laptop (row 18).
 - An HTTP endpoint with a task id and a status route, for clients other than Gradio and n8n.
