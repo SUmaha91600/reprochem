@@ -138,7 +138,7 @@ the corpus for what similar systems use, proposes a cited fix, and runs a small 
 only after a person approves it. Agent sheet: [agentic/auditor/AGENT_SHEET.md](agentic/auditor/AGENT_SHEET.md).
 
 ```bash
-uv sync --extra agents --extra chem --extra train --extra docs
+uv sync --extra agents --extra chem --extra train --extra docs --extra convert
 # .env (never committed): GROQ_API_KEY=...   optional: OPENROUTER_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
 # REPROCHEM_AUDITOR_ROUTE=openrouter: same model through OpenRouter, provider pinned to Groq (final evaluation, demo)
 uv run python -m agentic.auditor.runner "Audit report 2311.01704: is the metal treated correctly?"
