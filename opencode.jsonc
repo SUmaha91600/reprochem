@@ -1,48 +1,52 @@
-// OpenCode permissions for this repository (V2 format, https://opencode.ai/docs/permissions/).
-// The last matching rule wins: broad rules first, exceptions after. Rules explained in AGENTS.md.
+// OpenCode 1 (V1) configuration of this repository, checked against OpenCode 1.19.6:
+// permissions https://opencode.ai/v1/docs/permissions, OpenRouter routing in the OpenRouter OpenCode guide.
+// Rules explained in AGENTS.md. Within one tool's object the last matching rule wins: "*" first, exceptions after.
 {
   "$schema": "https://opencode.ai/config.json",
-  // Same model and provider as the Auditor's final evaluation: gpt-oss-120b through OpenRouter, pinned to
-  // Groq (https://opencode.ai/docs/providers/, Gateways). The key is set with /connect, never in this file.
+  // Same model and provider as the Auditor's final evaluation: gpt-oss-120b through OpenRouter, pinned to Groq.
+  // The key is set with /connect, never in this file.
   "model": "openrouter/openai/gpt-oss-120b",
-  "providers": {
+  "provider": {
     "openrouter": {
       "models": {
-        "openai/gpt-oss-120b": { "body": { "provider": { "order": ["Groq"], "allow_fallbacks": false } } }
+        "openai/gpt-oss-120b": {
+          "options": { "provider": { "order": ["Groq"], "allow_fallbacks": false } }
+        }
       }
     }
   },
-  // The ReproChem MCP server over stdio (https://opencode.ai/docs/mcp-servers/). Started without
-  // --allow-write: a coding agent gets the read tools only, never run_check or compile_and_validate_job.
+  // The ReproChem MCP server over stdio, started without --allow-write: a coding agent gets the read
+  // tools only, never run_check or compile_and_validate_job.
   "mcp": {
-    "servers": {
-      "reprochem": {
-        "type": "local",
-        "command": ["uv", "run", "python", "server.py"],
-        "cwd": ".",
-        "codemode": false
-      }
+    "reprochem": {
+      "type": "local",
+      "command": ["uv", "run", "python", "server.py"],
+      "cwd": ".",
+      "enabled": true
     }
   },
-  "permissions": [
-    { "action": "read", "resource": "*", "effect": "allow" },
-    { "action": "read", "resource": "*.env", "effect": "deny" },
-    { "action": "read", "resource": "*.env.*", "effect": "deny" },
-    { "action": "read", "resource": "*.env.example", "effect": "allow" },
-    { "action": "read", "resource": "*groq.txt", "effect": "deny" },
-    { "action": "read", "resource": "*hugging.txt", "effect": "deny" },
-    { "action": "edit", "resource": "*", "effect": "ask" },
-    { "action": "edit", "resource": "*.env", "effect": "deny" },
-    { "action": "external_directory", "resource": "*", "effect": "deny" },
-    { "action": "webfetch", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "uv run --with pytest pytest *", "effect": "allow" },
-    { "action": "shell", "resource": "git status *", "effect": "allow" },
-    { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git log *", "effect": "allow" },
-    { "action": "shell", "resource": "git commit *", "effect": "deny" },
-    { "action": "shell", "resource": "git push *", "effect": "deny" },
-    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
-    { "action": "reprochem_*", "resource": "*", "effect": "ask" }
-  ]
+  "permission": {
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+      "*groq.txt": "deny",
+      "*hugging.txt": "deny"
+    },
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "uv run --with pytest pytest*": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git commit*": "deny",
+      "git push*": "deny",
+      "rm -rf*": "deny"
+    },
+    "webfetch": "ask",
+    "external_directory": "deny",
+    "reprochem_*": "ask"
+  }
 }
