@@ -69,12 +69,16 @@ def agentic() -> dict[str, str]:
     det = load("agentic/results/metal_detector.json")
     s5 = load("agentic/results/s5_runs.json")["results"]
     toks = [r["summary"]["input_tokens"] + r["summary"]["output_tokens"] for r in s5]
+    tm = load("agentic/results/tool_metrics.json")["groups"]["all"]
     return {
         "cases": str(ev["n_cases_defined"]), "runs": str(g["runs"]),
         "success": f"{g['success_rate']['value']:.2f} [{g['success_rate']['ci95'][0]:.2f}-{g['success_rate']['ci95'][1]:.2f}]",
         "pass1": f"{g['pass^1']}", "pass3": f"{g.get('pass^3')}", "outcome": f"{g['outcome_pass']}", "trajectory": f"{g['trajectory_pass']}",
         "c_success": f"{c['success_rate']['k']}/{c['success_rate']['n']}",
         "lat_median": f"{g['latency_s']['median']}", "lat_p90": f"{g['latency_s']['p90']}",
+        "lat_p50": f"{tm['latency_p50_s']}", "lat_p95": f"{tm['latency_p95_s']}",
+        "tool_recall": f"{tm['tool_recall_mean']}", "tool_precision": f"{tm['tool_precision_mean']}",
+        "forbidden": str(tm["forbidden_calls"]),
         "tok_median": f"{g['tokens']['median']}", "cost_median": f"{g['cost_usd_list_price']['median']:.5f}",
         "retries": str(g["rate_limit_retries"]), "price_date": ev["pricing_date"],
         "real_cost_total": f"{g['cost_usd_real_total']:.4f}", "run_commit": ev["run_commit"],
