@@ -58,3 +58,4 @@ remote model is removed. `config.yaml` → `teacher.allow_internal` stays `false
 - The time and token budgets are checked before each model call, so the last call can go past them (one evaluation run used 21,910 tokens, `EVAL.md`).
 - The PySCF check runs without the dispersion term on macOS arm64 (`pyscf-dispersion` has no wheel) and says so in its output.
 - The Groq API sees the card values and quotes of a public report; it never sees a private one (S30), but that relies on the report being marked private.
+- Langfuse is the exception: when its keys are set, `session.py` attaches the callback for a private report too, and the callback receives the card quotes (up to 200 characters each). Keep Langfuse keys out of `.env` when a private report is audited, until the callback is turned off for private runs.

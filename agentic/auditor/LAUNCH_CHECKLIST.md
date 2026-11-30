@@ -6,7 +6,7 @@ Status on 30 November 2026. "Done" means a test or a run checked it, and its out
 |---|---|---|---|
 | 1 | The interface runs on the laptop only | done | `agentic/auditor/ui/app.py`, bound to 127.0.0.1, `share=False` (S33) |
 | 2 | Cost per task measured | done | `agentic/results/eval_summary.json` → `cost_usd_real`, `cost_usd_list_price` |
-| 3 | Latency per task measured | done | `eval_summary.json` → `latency_s` (through OpenRouter); direct Groq in `s5_runs.json` |
+| 3 | Latency per task measured | done | p50 29.3 s, p95 56.7 s over 69 runs through OpenRouter (`agentic/results/tool_metrics.json`); direct Groq in `s5_runs.json` |
 | 4 | Fallback model tested | done | `agentic/results/fallback_test.json`: Groq down → qwen3:8b; Groq and Ollama down → gpt-oss-20b; 4 of 4 runs pass |
 | 5 | Fallback latency acceptable | **no** | `fallback_test.json`: qwen3:8b took 280 s and 282 s per task, over the 240 s budget. Usable for a private report, too slow for a live demo |
 | 6 | Provider rate limits known | done | Groq free tier: 1,000 requests per day and 8,000 tokens per minute (response headers), 200,000 tokens per day (429 message). Measured runs go through OpenRouter, provider Groq |
@@ -21,6 +21,8 @@ Status on 30 November 2026. "Done" means a test or a run checked it, and its out
 | 15 | Known limits written down | done | `SAFETY_PLAN.md` section 5, `eval/EVAL.md`, `docs/TECHNICAL_GUIDE.md` section 6, `ui/RED_TEAM_LOG.md` |
 | 16 | Interface tested live, with attacks | done | `ui/RED_TEAM_LOG.md`, `agentic/results/gradio_live_test.json`: injected report neutralised, private report kept local. The agent replaced a 36-atom molecule by water on its own and said nothing, so the size gate was not reached live |
 | 17 | Demo route chosen | done | `REPROCHEM_AUDITOR_ROUTE=openrouter` (same model, provider Groq): rehearsals use up the free tier's 200,000 tokens per day |
+| 18 | Logs hold no report text | **partly** | The app keeps no request log. The local trace (`tracing.py`) stores model, tokens, seconds and tool names, no text. Langfuse receives what the agent model sees, card quotes of up to 200 characters included, and `session.py` attaches it for a private report too |
+| 19 | HTTP API (`POST /ask`, S10 lab step 6) | **not done** | Clients reach the agent through Gradio and the MCP server only |
 
 ## Before a real customer
 
@@ -29,3 +31,5 @@ Status on 30 November 2026. "Done" means a test or a run checked it, and its out
 - Dispersion in the PySCF check on Linux (`pyscf-dispersion` has no macOS arm64 wheel).
 - A parity check of charge and multiplicity in `run_check`, and a rule that the agent states any change of the user's molecule (`ui/RED_TEAM_LOG.md`).
 - A faster local fallback, or a local GPU, for private reports.
+- No Langfuse callback for a private report, and quotes redacted before any trace leaves the laptop (row 18).
+- An HTTP endpoint with a task id and a status route, for clients other than Gradio and n8n.
