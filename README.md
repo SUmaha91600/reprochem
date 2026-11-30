@@ -182,6 +182,49 @@ uv run python -m agentic.auditor.eval.metrics --runs agentic/results/eval_runs_r
 | S8 | `AGENTS.md`, `opencode.jsonc`, `agentic/auditor/OPENCODE_TASK.md`, `agentic/auditor/tests/test_check.py`, `agentic/results/opencode_review.json` |
 | S9 | `agentic/auditor/eval/` (test set, checks, pass^k), `agentic/auditor/SAFETY_PLAN.md` |
 | S10 | `agentic/auditor/ui/app.py`, `agentic/auditor/LAUNCH_CHECKLIST.md` |
+| S11 | `agentic/auditor/inspector/` (run inspector, HTML run report), `agentic/results/inspector_live_test.json` |
+
+### Run inspector (S11, Mounsi Anis)
+
+A local page to start an audit and follow, step by step, what the Auditor did and on what evidence.
+Pick a corpus paper or upload a report: extraction and audit start at once, with no agent model.
+Ticking *Find cited fixes*, *Check a fixed protocol* or asking a question then starts the agent.
+Each step becomes a node of a graph that grows during the run, and a PySCF check waits for the
+reviewer's answer on the page. Clicking a node shows its evidence: the card and its quotes, each
+finding with its source, the passages a search returned, the check and its result, the answer. Past
+runs stay in a history, and any run downloads as one static HTML report (the same report appears
+under the Gradio answer). Details: [agentic/auditor/inspector/README.md](agentic/auditor/inspector/README.md).
+
+```bash
+REPROCHEM_AUDITOR_ROUTE=openrouter uv run python -m agentic.auditor.inspector.server   # http://127.0.0.1:8770
+```
+
+Its safeguards (full table in [docs/SAFEGUARDS.md](docs/SAFEGUARDS.md)):
+
+- **S35**: a private report's run never reaches the disk; public runs go to `data/inspector/` (not committed).
+- **S36**: uploads stop at 10 MB, and only formats that `app/ingest.py` converts are accepted.
+- **S37**: the server listens on 127.0.0.1 and serves files from `web/` only.
+- **S38**: every text in the run report is escaped, so a `<script>` in a quote or an answer stays inert.
+
+**Live check** (30 Nov, merge commit 13b1773, `agentic/results/inspector_live_test.json`). On 2111.04169 the
+graph grew from 1 to 11 nodes in 36.7 s and the run appeared at the top of the history. In Chromium, clicking
+the extraction node showed the card and its quotes. Asked for fixes and a check, the agent used its 4 searches
+(S29 refused a fifth) and answered without calling `run_check`, so the check was not tested from the inspector.
+On the Gradio page, the same night, the pinned water request drew the steps graph and offered the HTML report
+after Approve, and after Refuse no check ran.
+
+### Launch everything for the demo
+
+One terminal per line. Each page loads its own copy of the local student on its first extraction, so run
+one extraction at a time on a 16 GB Mac and do a first one in each page before the audience arrives.
+
+```bash
+uv sync --extra agents --extra chem --extra train --extra docs
+REPROCHEM_AUDITOR_ROUTE=openrouter uv run python -m agentic.auditor.ui.app              # Gradio, http://127.0.0.1:7860 (port fixed in app.py)
+REPROCHEM_AUDITOR_ROUTE=openrouter uv run python -m agentic.auditor.inspector.server    # run inspector, http://127.0.0.1:8770
+uv run python server.py --http --allow-write                                            # optional: MCP server for n8n, 127.0.0.1:18766/mcp
+bash scripts/lens.sh                                                                    # optional: ReproChem Lens, http://localhost:8765
+```
 
 The extraction agent of S2-S6 (Mounsi Anis) is in `agentic/S4_strategy_memory/`,
 `agentic/S5_langgraph/` and `agentic/S6_multi_agent/`; the Auditor reuses its MCP server and memory classes.

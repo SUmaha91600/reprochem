@@ -33,7 +33,7 @@ def main() -> None:
     if not group.isdigit():
         raise SystemExit("Fill team.yaml -> group with the group number first (e.g. 05).")
     files = tracked_files()
-    # ── SAFEGUARD S34 · nothing secret in the hand-in archive (LLM02) ── tested by: this check
+    # ── SAFEGUARD S17 · nothing secret in the hand-in archive (LLM02) ── tested by: this check
     #    A secret file name in the tracked list stops the build.
     leaked = [f for f in files if Path(f).name in SECRETS]
     if leaked:

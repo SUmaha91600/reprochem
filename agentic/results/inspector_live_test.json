@@ -1,0 +1,149 @@
+{
+ "date": "2026-11-30",
+ "commit": "13b1773 (merge of run-inspector)",
+ "route": "REPROCHEM_AUDITOR_ROUTE=openrouter",
+ "memory": "one MLX process at a time; macOS pressure level 1 during both checks, swap 0",
+ "gradio": {
+  "paper": "2111.04169",
+  "request": "Audit this protocol, propose a cited fix, and run a small PySCF check of the fixed protocol on water, charge 0, singlet.",
+  "runs": [
+   {
+    "decision": "approve",
+    "approval_shown": "**The agent asks to run a PySCF check.** CAM-B3LYP / def2-TZVP + D3, charge 0, multiplicity 1, model system `O`. Approve?",
+    "steps_graph_svg": true,
+    "steps_graph_while_waiting": true,
+    "html_report_download": true,
+    "check_node": true,
+    "cost_line": "Model: openai/gpt-oss-120b · 6 model calls · 5 tool calls · 12410 + 712 tokens · 33.4 s · $0.00229 at list price (https://console.groq.com/docs/models, 2026-11-29); free tier: $0",
+    "seconds": 33.5,
+    "answer": "**Findings**  \n- G1 (high): charge not stated – “charge: NOT_FOUND” [2111.04169].  \n- G3 (medium): no dispersion correction reported for CAM‑B3LYP [2111.04169].  \n- G4 (medium): LANL2defDZV lacks polarization functions [2111.04169].\n\n**Cited fixes**  \n- State the total charge of the system (e.g., “charge 0” for neutral species) [2111.04169].  \n- Add an explicit dispersion correction (e.g., D3(BJ) or D4) to CAM‑B3LYP, or switch to a functional with built‑in dispersion [2111.04169].  \n- Replace LANL2defDZV with a polarized triple‑ζ basis such as def2‑TZVP (commonly used with CAM‑B3LYP and dispersion) [2107.00299#24].\n\n**PySCF check (water, charge 0, singlet)**  \nThe corrected protocol (CAM‑B3LYP + def2‑TZVP + D3) converged on H₂O (≈31 basis functions). Dispersion was not evaluated because the PySCF dispersion module is unavailable, but the SCF itself converged."
+   },
+   {
+    "decision": "refuse",
+    "approval_shown": "**The agent asks to run a PySCF check.** CAM-B3LYP / def2-TZVP + D3BJ, charge 0, multiplicity 1, model system `O`. Approve?",
+    "steps_graph_svg": true,
+    "steps_graph_while_waiting": true,
+    "html_report_download": true,
+    "check_node": false,
+    "cost_line": "Model: openai/gpt-oss-120b · 7 model calls · 5 tool calls · 15522 + 1015 tokens · 31.2 s · $0.00294 at list price (https://console.groq.com/docs/models, 2026-11-29); free tier: $0",
+    "seconds": 31.3,
+    "answer": "**Findings**  \n- G1 (high): charge not stated – the report does not give a charge for any species. [2208.13570#15] (the passage discusses the need to state charges for reproducibility).  \n- G3 (medium): no dispersion correction reported for CAM‑B3LYP. [2604.26428#74] (the passage notes that adding a dispersion correction such as D3/D4 is required when the functional lacks one).  \n- G4 (medium): LANL2defDZV lacks polarization functions. [2208.13570#15] (the passage recommends using def2‑TZVP, a polarized triple‑ζ basis, for better accuracy).  \n\n**Cited fixes**  \n- **Charge** – Explicitly state the total charge of each computed species (e.g., “charge 0” for neutral molecules). [2208.13570#15]  \n- **Dispersion** – Add an explicit dispersion correction (e.g., D3(BJ) or D4) to CAM‑B3LYP, or use a functional with built‑in dispersion. [2604.26428#74]  \n- **Basis set** – Replace LANL2defDZV with a polarized triple‑ζ basis such as def2‑TZVP. [2208.13570#15]  \n\n*No PySCF check was performed because the reviewer refused the run.*"
+   }
+  ]
+ },
+ "inspector": {
+  "paper": "2111.04169",
+  "run_id": "683af6465c",
+  "actions": [
+   "fixes",
+   "check"
+  ],
+  "request": "Audit report 2111.04169. Propose a cited fix from similar systems in our corpus for every finding. After I approve, run a small PySCF check of the fixed protocol. Report: 2111.04169.",
+  "status": "done",
+  "graph_growth_s_status_nodes": [
+   [
+    0.0,
+    "extracting",
+    1
+   ],
+   [
+    24.1,
+    "ready",
+    2
+   ],
+   [
+    24.7,
+    "running",
+    3
+   ],
+   [
+    26.7,
+    "running",
+    4
+   ],
+   [
+    28.7,
+    "running",
+    5
+   ],
+   [
+    32.7,
+    "running",
+    8
+   ],
+   [
+    34.7,
+    "running",
+    10
+   ],
+   [
+    36.7,
+    "done",
+    11
+   ]
+  ],
+  "nodes": [
+   {
+    "kind": "extract",
+    "title": "Extract method card",
+    "caption": "3 settings missing"
+   },
+   {
+    "kind": "audit",
+    "title": "Audit protocol",
+    "caption": "G1 · G3 · G4"
+   },
+   {
+    "kind": "audit",
+    "title": "Audit protocol",
+    "caption": "G1 · G3 · G4"
+   },
+   {
+    "kind": "citation",
+    "title": "Sent back to the agent",
+    "caption": "6 problems"
+   },
+   {
+    "kind": "search",
+    "title": "Search corpus",
+    "caption": "3 passages"
+   },
+   {
+    "kind": "search",
+    "title": "Search corpus",
+    "caption": "3 passages"
+   },
+   {
+    "kind": "search",
+    "title": "Search corpus",
+    "caption": "3 passages"
+   },
+   {
+    "kind": "search",
+    "title": "Search corpus",
+    "caption": "3 passages"
+   },
+   {
+    "kind": "policy",
+    "title": "Refused by policy",
+    "caption": "search_protocols"
+   },
+   {
+    "kind": "citation",
+    "title": "Sent back to the agent",
+    "caption": "2 problems"
+   },
+   {
+    "kind": "result",
+    "title": "Answer",
+    "caption": "2 passages cited"
+   }
+  ],
+  "browser_check": "Chromium (Playwright): run listed in the history, 11 graph nodes drawn, clicking 'Extract method card' shows the card and its quotes, 0 page errors",
+  "in_history": true,
+  "report_html_status": 200,
+  "check_reached": false,
+  "note": "The agent used its 4 searches (SAFEGUARD S29 refused a 5th) and answered without calling run_check, so no approval was asked; the check was not tested from the inspector.",
+  "answer": "**Findings**  \n- **G1 (high)** – The total charge of the Ir‑complex is not reported (card shows charge = NOT_FOUND).  \n- **G3 (medium)** – No dispersion correction is listed for the CAM‑B3LYP functional (dispersion = NOT_FOUND).  \n- **G4 (medium)** – The LANL2defDZV basis set lacks polarization functions, which is sub‑optimal for accurate energies.\n\n**Cited fixes (from the corpus passages that were returned)**  \n- **G3 fix:** In several studies CAM‑B3LYP is employed together with an explicit dispersion correction (e.g. D3) to improve excitation‑energy predictions【2311.01604#38】. Adding D3(BJ) (or the newer D4) to the CAM‑B3LYP functional therefore follows an established protocol.  \n- **G4 fix:** The use of larger, polarized basis sets such as def2‑TZVP is recommended in benchmarking work to obtain reliable results【2511.17767#8】. Replacing LANL2defDZV with a triple‑ζ polarized basis (def2‑TZVP or similar) aligns the protocol with best‑practice examples.  \n\n**Fixes without a direct corpus citation (no suitable passages were found)**  \n- **G1 fix:** State the total charge of each computed species explicitly (e.g. “charge 0” for a neutral complex or “charge +2” for a dication). This is required for reproducibility but no matching corpus passage was retrieved.  \n\n**Steps that could not be completed**  \n- No corpus passage was found that explicitly shows how other Ir‑containing studies report the charge of the complex, so the G1 fix cannot be cited.  \n- No passage was retrieved that directly couples CAM‑B3LYP with a D3/D4 dispersion term for Ir complexes; the citation provided shows the general practice of adding D3 to CAM‑B3LYP.  \n\nIf you approve these fixes, I will run a small PySCF check on a model system using the corrected protocol."
+ }
+}
