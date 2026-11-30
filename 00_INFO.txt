@@ -1,0 +1,7 @@
+Group number: 12
+Project name: ReproChem
+Members:
+  - Mahadevan Sutharsan
+  - Mounsi Anis
+  - Pierre Louis
+GitHub repository: https://github.com/SUmaha91600/reprochem

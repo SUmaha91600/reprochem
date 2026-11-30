@@ -1,0 +1,43 @@
+# The one place for the team, the roles and the hand-in details. Edit here only:
+# scripts/handin/build.py writes TEAM.md, 00_INFO.txt and the techniques sheet from it.
+# Roles are a proposal, to be confirmed by the team before the hand-in.
+group: "12"
+project: ReproChem
+repository: https://github.com/SUmaha91600/reprochem
+members:
+  - name: Mahadevan Sutharsan
+    agentic: architecture, audit rules and metal detector, evaluation (test set, pass^k), safety plan, documentation
+    genai: LoRA and benchmark
+  - name: Mounsi Anis
+    agentic: LangGraph agent, memory, MCP server, Langfuse tracing
+    genai: ingestion and gold set
+  - name: Pierre Louis
+    agentic: n8n workflow with human approval, Gradio interface, cost and latency, fallback test, launch checklist
+    genai: teacher and training data
+# Who answers for each row of the techniques sheet (names as above).
+owners:
+  model_and_provider: Mahadevan Sutharsan
+  prompting: Pierre Louis
+  sampling_structured_output: Mounsi Anis
+  local_model: Mahadevan Sutharsan
+  rag_retrieval: Mounsi Anis
+  hybrid_reranking: Mounsi Anis
+  fine_tuning_distillation: Mahadevan Sutharsan
+  image_audio_video: Pierre Louis
+  evaluation: Mahadevan Sutharsan
+  llm_as_judge: Mounsi Anis
+  safety_testing: Mahadevan Sutharsan
+  documentation_compliance: Mahadevan Sutharsan
+  agent_loop: Mounsi Anis
+  tools_function_calling: Mahadevan Sutharsan
+  mcp_server: Mounsi Anis
+  memory: Mounsi Anis
+  agentic_rag: Mahadevan Sutharsan
+  framework: Mounsi Anis
+  multi_agent: Mounsi Anis
+  human_approval: Pierre Louis
+  n8n_workflow: Pierre Louis
+  coding_agent: Mahadevan Sutharsan
+  agent_evaluation: Mahadevan Sutharsan
+  security_controls: Mahadevan Sutharsan
+  production: Pierre Louis
