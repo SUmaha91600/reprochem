@@ -17,6 +17,12 @@ The approve link is the Wait node's resume URL: n8n generates it per execution, 
 received the findings can resume this run. Without `?approve=yes`, the filter stops the workflow and
 nothing runs.
 
+## Not done: an app action
+
+S7 asks for one trigger and one app action. The workflow has the trigger (the webhook) and no app action:
+the approve and refuse links come back in the webhook's answer, and nothing is sent by e-mail or chat. Sending
+them by e-mail needs an SMTP or Gmail credential in n8n and a live test, which we did not do.
+
 ## Run it
 
 ```bash
