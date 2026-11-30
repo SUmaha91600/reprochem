@@ -1,6 +1,5 @@
 # The one place for the team, the roles and the hand-in details. Edit here only:
 # scripts/handin/build.py writes TEAM.md, 00_INFO.txt and the techniques sheet from it.
-# Roles are a proposal, to be confirmed by the team before the hand-in.
 group: "12"
 project: ReproChem
 repository: https://github.com/SUmaha91600/reprochem

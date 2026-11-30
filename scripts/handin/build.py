@@ -72,8 +72,7 @@ def docx(t: dict, parts, path: Path) -> None:
 def team_md(t: dict) -> str:
     """TEAM.md."""
     rows = "\n".join(f"| {m['name']} | {m['agentic']} | {m['genai']} |" for m in t["members"])
-    return ("# Team\n\nGenerated from `team.yaml` (the one place to change the roles). Roles are a proposal "
-            "until the team confirms them.\n\n| Member | Agentic AI course | Generative AI course |\n|---|---|---|\n"
+    return ("# Team\n\nGenerated from `team.yaml` (the one place to change the roles).\n\n| Member | Agentic AI course | Generative AI course |\n|---|---|---|\n"
             f"{rows}\n")
 
 

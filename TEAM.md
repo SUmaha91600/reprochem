@@ -1,6 +1,6 @@
 # Team
 
-Generated from `team.yaml` (the one place to change the roles). Roles are a proposal until the team confirms them.
+Generated from `team.yaml` (the one place to change the roles).
 
 | Member | Agentic AI course | Generative AI course |
 |---|---|---|
